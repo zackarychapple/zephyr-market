@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-21T23:43:08.963Z",
+        "reason": "Codex verified the built page in Chromium at nine widths from 320 to 1440 px. Each main heading measured at least 1.84 times its adjacent body text. The build injects site/style.css into this HTML template."
+      }
+    ]
+  }
+}
