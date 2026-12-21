@@ -1,0 +1,39 @@
+name: Live Updates
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zephyr-market-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (vars.MARKET_MODE == 'live' || vars.MARKET_MODE == 'bootstrap')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Capture prices and publish a Zephyr version
+        env:
+          ZE_CI_TOKEN: ${{ secrets.ZE_CI_TOKEN }}
+          ZE_WAIT_FOR_DEPLOYMENTS: 'true'
+          MODE: ${{ vars.MARKET_MODE }}
+        run: |
+          npm run build -- "$MODE"
+          receipt="$RUNNER_TEMP/zephyr.json"
+          ./node_modules/.bin/ze-cli deploy dist --format json > "$receipt"
+          if [ "$MODE" = live ]; then
+            node scripts/verify-live.mjs "$receipt"
+          else
+            jq -er .versionUrl "$receipt"
+          fi

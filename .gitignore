@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.design/
+*.pen
+*.tap-design
+directions.html
+.env*
+.DS_Store

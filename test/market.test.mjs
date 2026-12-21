@@ -1,0 +1,94 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { assets, snapshot, json } from '../scripts/market.mjs'
+import { promote, readVersion, targets } from '../scripts/zephyr.mjs'
+
+const now = 1800000000000
+const quotes = usd => Object.fromEntries(assets.map(id => [id, { usd, last_updated_at: now/1000 }]))
+const previous = (usd, versionId) => ({ ...snapshot(versionId, quotes(usd), {}, now), versionId })
+
+test('first snapshot has no invented predecessor', () => {
+  const data = snapshot('1', quotes(100), {}, now)
+  assert.equal(Object.keys(data.quotes).length, 6)
+  assert.deepEqual(data.comparisons, { live: null, production: null })
+})
+
+test('each environment has a separate baseline for every coin', () => {
+  const prices = quotes(90)
+  prices.dogecoin.usd = 0.04781708
+  const live = previous(100, 'a')
+  live.quotes.dogecoin.usd = 0.04782357
+  const { comparisons } = snapshot('2', prices, { live, production: previous(80, 'b') }, now)
+  assert.deepEqual(comparisons.live.changes.bitcoin, { previousUSD: 100, usd: -10, percent: -10 })
+  assert.equal(comparisons.live.changes.dogecoin.usd, -0.00000649)
+  assert.equal(comparisons.production.changes.bitcoin.percent, 12.5)
+  assert.equal(Object.keys(comparisons.production.changes).length, 6)
+})
+
+test('invalid, stale, future and regressing quotes stop a build', () => {
+  for (const value of [null, 0, -1, NaN, Infinity, '100']) {
+    assert.throws(() => snapshot('x', quotes(value), {}, now), /Invalid USD/)
+  }
+  assert.throws(() => snapshot('x', {}, {}, now), /Invalid USD/)
+  for (const offset of [601000, -61000]) {
+    assert.throws(() => snapshot('x', quotes(10), {}, now+offset), /quote time/)
+  }
+  const old = quotes(10)
+  old.solana.last_updated_at--
+  assert.throws(() => snapshot('x', old, { live: previous(10, 'a') }, now), /Older quote/)
+})
+
+test('read only immutable releases and handle an empty environment', async () => {
+  assert.equal(await readVersion({ applicationVersionId: null }), null)
+  await assert.rejects(readVersion({ applicationVersionId: 'v' }), /Missing Zephyr/)
+})
+
+function fixture() {
+  const env = (name, id) => ({ id: name + '-id', name, applicationVersionId: id,
+    version: { id, remote_host: id + '.example.org' } })
+  const state = {
+    'tags/live-updates': env('live-updates', 'new'),
+    'environment/live-updates': env('live-updates', 'new'),
+    'environment/production': env('production', 'old'),
+    'versions/new': { id: 'new', snapshot_id: 'snapshot', status: 'available' },
+  }
+  const writes = []
+  async function api(path, body) {
+    if (body) {
+      assert.equal(path, 'version-deploy')
+      writes.push(body)
+      state['environment/production'] = env('production', body.id)
+      return { value: true }
+    }
+    assert.ok(state[path])
+    return path.startsWith('versions/') ? state[path] : { value: state[path] }
+  }
+  async function read(url) {
+    assert.equal(url, 'https://new.example.org/snapshot.json')
+    return snapshot('2', quotes(99), { production: previous(100, 'old') }, now)
+  }
+  return { api, read, writes, state }
+}
+
+test('promote the exact version once, without a rebuild', async () => {
+  const { api, read, writes } = fixture()
+  await promote(api, read)
+  await promote(api, read)
+  assert.deepEqual(writes, [{ id: 'new', snapshot_id: 'snapshot',
+    deployTarget: 'environment', deployTargetId: 'production-id' }])
+})
+
+test('a stale production baseline or unavailable version blocks promotion', async () => {
+  const { api, read, writes, state } = fixture()
+  await assert.rejects(promote(api, async () => ({ build: 'x', comparisons: {} })), /Production changed/)
+  state['versions/new'].status = 'failed'
+  await assert.rejects(promote(api, read), /unavailable/)
+  state['tags/live-updates'].applicationVersionId = 'drift'
+  await assert.rejects(targets(api), /live-updates/)
+  assert.equal(writes.length, 0)
+})
+
+test('a pending approval is not a successful promotion', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('{}', { status: 202 }))
+  await assert.rejects(json('https://example.org'), /HTTP 202/)
+})
