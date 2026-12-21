@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171819">
+  <title>Pit Lane • Zephyr Market</title>
+  <style>/* styles */</style>
+</head>
+<body>
+  <header class="wrap">
+    <a href="#leaderboard" class="brand"><svg aria-hidden="true" viewBox="0 0 48 30"><path fill="currentColor" d="M13 2H48L41 8H6ZM9 12H44L37 18H2ZM7 22H42L35 28H0Z"/></svg>Zephyr / Timing</a>
+    <nav aria-label="Page">
+      <a href="#how">How it works</a>
+      <a href="#zephyr">Inside Zephyr</a>
+    </nav>
+  </header>
+  <main>
+    <section class="wrap race" id="leaderboard" aria-labelledby="title">
+      <div class="row"><h1 id="title">Photo finish</h1><strong id="build"></strong></div>
+      <div class="row caption">
+        <p id="baseline" aria-live="polite"></p>
+        <time id="captured"></time>
+      </div>
+      <table>
+        <caption class="sr">Six cryptocurrencies ranked by percentage change since the previous version</caption>
+        <thead><tr><th scope="col">Pos</th><th scope="col">Asset</th>
+          <th class="bar" scope="col">Move from previous build</th>
+          <th scope="col">Change</th><th scope="col">Price (USD)</th></tr></thead>
+        <tbody id="prices"></tbody>
+      </table>
+      <div class="race-footer">
+        <div id="channels" role="group" aria-label="Environment">
+          <a id="live" href="?track=live">Live Updates <span>2 min</span></a>
+          <a id="production" href="?track=production">Production <span>10 min</span></a>
+        </div>
+        <a href="https://www.coingecko.com/">Data by CoinGecko ↗</a>
+      </div>
+    </section>
+    <section id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="explain">
+          <div>
+            <h2 id="how-title">One build. <br>Two tracks.</h2>
+            <p>Pit Lane ranks six cryptocurrencies by the change in their USD price since the previous release in each environment.</p>
+          </div>
+          <dl>
+            <dt><span>02 min</span>Live Updates</dt>
+            <dd>A timer on Vers triggers GitHub Actions every two minutes. Each build saves the page and six CoinGecko prices together as one Zephyr version.</dd>
+            <dt><span>10 min</span>Production</dt>
+            <dd>Every ten minutes, GitHub Actions asks Zephyr to promote the latest live version. Production gets the same page and prices without a rebuild.</dd>
+          </dl>
+        </div>
+        <aside aria-label="Example price comparison">
+          <div><h3>Example / SOL</h3><p>The same $90 price can show a loss or a gain. Each track compares it with its own previous price.</p></div>
+          <div><h3>Live Updates</h3><strong>$100 → $90 <b class="down">−10%</b></strong></div>
+          <div><h3>Production</h3><strong>$80 → $90 <b class="up">+12.5%</b></strong></div>
+        </aside>
+        <p class="proof">Open an older version and you’ll see the prices it captured, even after the market moves.
+          <a id="previous" hidden>View previous version ↗</a>
+        </p>
+      </div>
+    </section>
+    <section class="wrap setup" id="zephyr" aria-labelledby="setup-title">
+      <div class="row"><h2 id="setup-title">Inside Zephyr</h2><span class="label">Release simulator</span></div>
+      <p id="config">The planned setup for <code>zephyr-market</code> uses one tag and two environments.</p>
+      <ol>
+        <li>
+          <span>Tag</span><h3>live-updates</h3>
+          <p>Select the newest build that matches both rules.<small>Branch = <code>main</code> &nbsp; AND &nbsp; CI Status = <code>true</code></small></p>
+          <strong id="tag-version">#418</strong>
+        </li>
+        <li>
+          <span>Environment</span><h3>live-updates</h3>
+          <p>Follow the <code>live-updates</code> tag.<small>Each matching build moves this environment.</small></p>
+          <strong id="live-version">#418</strong>
+        </li>
+        <li>
+          <span>Environment</span><h3>production</h3>
+          <p>Point to a specific version.<small>Production keeps that version until the workflow promotes another one.</small></p>
+          <strong id="prod-version">#414</strong>
+        </li>
+      </ol>
+      <div class="controls">
+        <button type="button" id="advance">Promote #418</button>
+        <p id="result" role="status">Try a promotion. This simulation changes only the diagram.</p>
+      </div>
+      <details>
+        <summary>How to configure Zephyr</summary>
+        <p>Open the <code>zephyr-market</code> application in the <code>zephyr-market</code> project under <code>zackarychapple</code>.</p>
+        <p>In <strong>DevOps → Tags</strong>, create <code>live-updates</code>. Combine the Branch and CI Status conditions above with <strong>AND</strong>.</p>
+        <p>In <strong>DevOps → Environments</strong>, set <code>live-updates</code> to follow that tag. Set <code>production</code> to a specific version.</p>
+        <p>Store the Zephyr CI token as <code>ZE_CI_TOKEN</code> in GitHub Actions secrets. The live workflow publishes the build with <code>ze-cli deploy</code>.</p>
+        <p>The production workflow checks that the tag and Live Updates point to the same available version. It passes that version’s ID and snapshot ID to Zephyr, then checks the production version ID.</p>
+        <a href="https://docs.zephyr-cloud.io/features/tags-environments">Zephyr configuration guide ↗</a>
+      </details>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="https://github.com/zackarychapple/zephyr-market">View source ↗</a>
+    <a href="https://github.com/zackarychapple/zephyr-market/blob/main/.github/workflows/live.yml">Build workflow ↗</a>
+    <a href="https://github.com/zackarychapple/zephyr-market/blob/main/.github/workflows/production.yml">Promotion workflow ↗</a>
+  </footer>
+  <script type="application/json" id="snapshot"><!-- snapshot --></script>
+  <script>/* behavior */</script>
+</body>
+</html>

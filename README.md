@@ -2,7 +2,7 @@
 
 Each Zephyr version contains a USD price snapshot for Bitcoin, Ethereum, Solana, XRP, Dogecoin and Cardano. The source is [CoinGecko Simple Price](https://docs.coingecko.com/reference/simple-price).
 
-**Setup status** — The page design is pending. The deployment jobs require an explicit repository variable and a page in `site/index.html`. An unset `MARKET_MODE` prevents publication.
+Pit Lane shows the leaderboard, an example of the price calculations and a Zephyr release simulator. The simulator changes only the diagram. An unset `MARKET_MODE` prevents publication.
 
 ## Compare releases
 
@@ -14,16 +14,16 @@ The build stops on incomplete, invalid or stale prices. A promotion stops if the
 
 ## Check locally
 
-Use Node.js 24. Run `npm ci --ignore-scripts` and `npm test`. Run `npm run build` to fetch a sample into `dist/snapshot.json`. This command makes no deployment.
+Use Node.js 24. Run `npm ci --ignore-scripts` and `npm test`. Run `npm run build` to fetch prices and generate `dist/index.html` and `dist/snapshot.json`. Open the HTML file directly. The local build makes no deployment and has no previous version.
 
-## Activate after selecting a page
+## Activate the demo
 
-1. Add the static page to `site/`. Read the local snapshot. Select the comparison that matches the serving environment.
+1. Verify the local page. Enable the Live Updates and Production workflows. Leave `MARKET_MODE` unset until you are ready to publish.
 2. Link the GitHub workflow actor to Zephyr. Store an organization [CI token](https://docs.zephyr-cloud.io/features/ci-tokens) as the repository secret `ZE_CI_TOKEN`. Grant the actor access to this application and its deployment targets.
 3. Set the repository variable `MARKET_MODE` to `bootstrap`. Run **Live Updates** manually once from main. Record the immutable URL.
 4. In Zephyr, select the `zephyr-market` app in project `zephyr-market` under `zackarychapple`. Create the `live-updates` tag for CI builds on main. Configure the Live Updates environment (`live-updates`) to follow this tag. Set `production` to manual promotion. Use the bootstrap version as the initial baseline. Confirm that production does not follow the main branch or the live tag.
 5. Set `MARKET_MODE` to `live`. Run **Live Updates** manually. Verify the immutable URL, tag and environment. Run **Production** and verify the same version ID.
-6. Enable both release workflows and start the timer only when the page is ready for recurring releases.
+6. Start the timer when the page is ready for recurring releases.
 
 ## Vers timer
 

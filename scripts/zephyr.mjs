@@ -36,8 +36,9 @@ export async function readVersion(environment, read = json) {
   if (environment.applicationVersionId === null) return null
   const version = environment.version
   if (!version?.id || version.id !== environment.applicationVersionId) throw Error('Missing Zephyr version')
-  const data = await read(origin(version.remote_host) + '/snapshot.json')
-  return { ...data, versionId: version.id }
+  const url = origin(version.remote_host)
+  const data = await read(url + '/snapshot.json')
+  return { ...data, versionId: version.id, url }
 }
 
 export async function promote(api, read = json) {

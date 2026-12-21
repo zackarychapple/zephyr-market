@@ -8,4 +8,4 @@ Public web page and GitHub repository. Live Updates targets a new version every 
 
 ## Stack
 
-GitHub Actions and Zephyr Cloud. Evaluate Vers for scheduling. The UI design and framework remain open. Keep deployment off until the owner selects a design.
+Pit Lane is a static page with a leaderboard and a release simulator. GitHub Actions builds the page and publishes it to Zephyr Cloud. A Vers timer can trigger the build every two minutes.
