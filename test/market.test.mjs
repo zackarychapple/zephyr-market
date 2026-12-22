@@ -85,6 +85,22 @@ test('promote the exact version once, without a rebuild', async () => {
     deployTarget: 'environment', deployTargetId: 'production-id' }])
 })
 
+test('a delayed production read does not repeat the deployment', async () => {
+  const { api, read, writes, state } = fixture()
+  const old = { ...state.production }
+  let lag = true
+  await promote(async (path, body) => {
+    const response = await api(path, body)
+    if (writes.length && lag && response.entities) {
+      response.entities[2] = old
+      lag = false
+    }
+    return response
+  }, read)
+  assert.equal(lag, false)
+  assert.equal(writes.length, 1)
+})
+
 test('a stale production baseline or unavailable version blocks promotion', async () => {
   const { api, read, writes, state } = fixture()
   await assert.rejects(promote(api, async () => ({ build: 'x', comparisons: {} })), /Production changed/)

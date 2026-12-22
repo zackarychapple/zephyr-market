@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { json } from './market.mjs'
 
 const app = 'zephyr-market.zephyr-market.zackarychapple'
@@ -76,9 +77,11 @@ export async function promote(api, read = json) {
     id: version.entity_id, snapshot_id: live.snapshotId, deployTarget: 'environment', deployTargetId: production.id,
   })
   if (result.value !== true) throw Error('Zephyr did not confirm deployment.')
-  const updated = (await targets(api)).production
-  if (updated.snapshotId !== live.snapshotId || updated.url !== live.url) {
-    throw Error('Production does not yet point to ' + live.url)
+  // Zephyr can acknowledge the write before both read endpoints reflect the change.
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    if (attempt > 1) await delay(2000)
+    const updated = (await targets(api)).production
+    if (updated.snapshotId === live.snapshotId && updated.url === live.url) return 'Promoted ' + live.url
   }
-  return 'Promoted ' + live.url
+  throw Error('Production does not yet point to ' + live.url)
 }
