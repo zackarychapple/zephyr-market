@@ -52,9 +52,17 @@ td.bar:before {content:"";position:absolute;left:50%;top:0;bottom:0;border-left:
 #channels a[aria-current] {clip-path:polygon(0 0,100% 0,calc(100% - 23px) 100%,0 100%);padding-right:46px}
 #channels a:focus-visible {outline-offset:-4px}
 #how {background:var(--paper);color:var(--dark);padding:52px 0;border-top:9px solid var(--red)}
-.explain {display:grid;grid-template-columns:44% 1fr;gap:24px}
+.explain {display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:center;margin:36px 0}
+.circuit {margin:0}
+.circuit svg {display:block;width:100%;font-variant-numeric:tabular-nums}
+figcaption {display:flex;gap:16px;align-items:center;font-size:15px;color:#414342}
+#drive {min-width:168px}
+#drive:focus-visible {outline-color:var(--dark)}
+.timing {font-size:15px;margin-bottom:0}
+dt:nth-of-type(1) span {color:var(--dark)}
+dt span:before {display:inline-block;content:"";width:10px;height:10px;background:currentColor;margin-right:8px;transform:skewX(-16deg)}
 h2 {font-size:clamp(36px,5.5vw,66px)}
-.explain p {font-size:20px;max-width:38ch;margin:30px 0;color:#414342}
+.intro {font-size:20px;max-width:71ch;margin:20px 0;color:#414342}
 dt {border-top:2px solid;padding-top:14px;display:flex;align-items:center;font-weight:800;font-size:26px;letter-spacing:-.03em}
 dt span {font-size:18px;color:#bd2917;min-width:110px;letter-spacing:0}
 dd {margin:8px 0 26px 110px;color:#414342}
@@ -86,9 +94,9 @@ details p {max-width:75ch;margin:16px 0;color:#dedfdf}
 details a {color:var(--green)}
 footer {border-top:1px solid var(--line);padding:24px 0 36px;flex-wrap:wrap}
 @media(max-width:940px) {
-  .explain {grid-template-columns:1fr}
-  .explain p {max-width:60ch;margin:20px 0 5px}
-  .explain br {display:none}
+  .explain {grid-template-columns:1fr;gap:32px}
+  .circuit {width:min(100%,560px);margin:auto}
+
   aside {grid-template-columns:1fr 1fr;row-gap:24px}
   aside div:first-child {grid-column:1/-1}
   aside p {max-width:none}
@@ -120,10 +128,12 @@ footer {border-top:1px solid var(--line);padding:24px 0 36px;flex-wrap:wrap}
   .race-footer {padding:22px 0 30px}
   .race-footer>a,time {font-size:13px}
   #how,.setup {padding:36px 0}
-  .explain br {display:block}
-  .explain p,.proof,.setup>p {font-size:17px}
-  dt span {min-width:84px;font-size:16px}
-  dt {font-size:22px}
+  figcaption {font-size:14px;gap:12px}
+  #drive {min-width:124px;padding:12px 10px;font-size:14px}
+  .explain {margin:24px 0}
+  .intro,.proof,.setup>p {font-size:17px}
+  dt span {min-width:78px;font-size:14px}
+  dt {font-size:clamp(17px,4.8vw,22px)}
   dd {margin:10px 0 20px}
   aside {display:block;padding:16px}
   aside div,aside div+div {padding:0;border:0}

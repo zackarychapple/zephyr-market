@@ -86,3 +86,52 @@ byId('advance').addEventListener('click', () => {
   byId('advance').textContent = action
   byId('result').textContent = result
 })
+// This accelerated illustration never triggers a deployment or reads market data.
+const drive = byId('drive')
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const lapTime = 1500
+const paths = ['inner', 'outer'].map(id => {
+  const path = byId(id)
+  const car = byId(id === 'inner' ? 'live-car' : 'prod-car')
+  const length = path.getTotalLength()
+  return fraction => {
+    const point = path.getPointAtLength(length * fraction)
+    car.setAttribute('cx', point.x)
+    car.setAttribute('cy', point.y)
+  }
+})
+let elapsed = 0
+let started
+let animation
+function drawLaps(time) {
+  elapsed = Math.min(time - started, lapTime * 10)
+  const laps = elapsed / lapTime
+  const count = Math.floor(laps)
+  const progress = reducedMotion.matches ? count : laps
+  paths[0](progress % 1)
+  paths[1](progress / 10)
+  byId('lap-count').textContent = String(count).padStart(2, '0') + ' / 10'
+  if (count < 10) {
+    animation = requestAnimationFrame(drawLaps)
+  } else {
+    animation = undefined
+    elapsed = 0
+    drive.textContent = 'Replay laps'
+    byId('lap-status').textContent = 'PROMOTED'
+    byId('race-status').textContent = 'Production now serves live build 10.'
+  }
+}
+drive.addEventListener('click', () => {
+  if (animation !== undefined) {
+    cancelAnimationFrame(animation)
+    animation = undefined
+    drive.textContent = 'Resume'
+    byId('race-status').textContent = 'Simulation paused.'
+    return
+  }
+  drive.textContent = 'Pause'
+  byId('race-status').textContent = 'Simulation · 1.5 seconds per minute'
+  byId('lap-status').textContent = 'LIVE BUILDS'
+  started = performance.now() - elapsed
+  drawLaps(performance.now())
+})

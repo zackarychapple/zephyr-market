@@ -39,19 +39,52 @@
     </section>
     <section id="how" aria-labelledby="how-title">
       <div class="wrap">
+        <h2 id="how-title">Ten laps. One release.</h2>
+        <p class="intro">Pit Lane ranks six cryptocurrencies by price change. Each live build saves the prices and their changes since each environment’s previous version.</p>
         <div class="explain">
-          <div>
-            <h2 id="how-title">Ten laps. <br>One release.</h2>
-            <p>Pit Lane ranks six cryptocurrencies by the change in their USD price since the previous release in each environment.</p>
-          </div>
+          <figure class="circuit">
+            <svg viewBox="0 0 560 280" role="img" aria-labelledby="track-title track-desc">
+              <title id="track-title">Ten live builds for one production lap</title>
+              <desc id="track-desc">The dark inner loop represents a one-minute build. The red outer loop represents the ten-minute production schedule.</desc>
+              <defs>
+                <pattern id="finish" width="12" height="12" patternUnits="userSpaceOnUse">
+                  <rect width="12" height="12" fill="white"/>
+                  <path d="M0 0h6v6H0zM6 6h6v6H6z"/>
+                </pattern>
+
+                <path id="outer" d="M280 24H432a104 104 0 0 1 0 208H128a104 104 0 0 1 0-208Z"/>
+                <path id="inner" d="M280 66H432a62 62 0 0 1 0 124H128a62 62 0 0 1 0-124Z"/>
+              </defs>
+              <g fill="none" stroke-width="27">
+                <use href="#outer" stroke="#c6301d"/>
+                <use href="#inner" stroke="#171819"/>
+              </g>
+              <g fill="none" stroke="white" stroke-opacity=".6" stroke-width="2" stroke-dasharray="10 9">
+                <use href="#outer"/><use href="#inner"/>
+              </g>
+              <path fill="url(#finish)" d="M268 5h24v81h-24z"/>
+              <g text-anchor="middle" fill="#171819" font-weight="900">
+                <text x="280" y="122" font-size="20" letter-spacing="2" id="lap-status">LIVE BUILDS</text>
+                <text x="280" y="161" font-size="38" id="lap-count">00 / 10</text>
+              </g>
+              <g stroke="#171819" stroke-width="3">
+                <circle id="prod-car" cx="280" cy="24" r="11" fill="white"/>
+                <circle id="live-car" cx="280" cy="66" r="11" fill="#bcf85a"/>
+              </g>
+            </svg>
+            <figcaption>
+              <button id="drive" type="button">Run 10 laps</button>
+              <span id="race-status" role="status">Simulation · 1.5 seconds per minute</span>
+            </figcaption>
+          </figure>
           <dl>
             <dt><span>01 min</span>Inner loop · Live Updates</dt>
-            <dd>Each minute, a Vers VM fetches six USD prices from CoinGecko. GitHub Actions builds the page and publishes it to Zephyr. The live tag moves with each build.</dd>
+            <dd>GitHub Actions starts a Vers VM. Once a minute, the VM fetches six USD prices from CoinGecko. GitHub builds the page and publishes it to Zephyr. The live tag follows each build.</dd>
             <dt><span>10 min</span>Outer loop · Production</dt>
-            <dd>Every ten minutes, a separate GitHub Actions workflow asks Zephyr to promote the latest live version. Production gets the exact page and prices without a rebuild.</dd>
+            <dd>A separate workflow runs on a ten-minute schedule. At the finish line, Zephyr promotes the latest live version to Production. Production reuses the page and its prices without a rebuild.</dd>
+            <dd class="timing">GitHub can delay a run. Check the timestamp above for the actual capture time.</dd>
           </dl>
         </div>
-        <p class="timing">These are target intervals. GitHub can delay a run. The timestamp above shows when the build captured the prices.</p>
         <aside aria-label="Example price comparison">
           <div><h3>Example / SOL</h3><p>The same $90 price can show a loss or a gain. Each track compares it with its own previous price.</p></div>
           <div><h3>Live Updates</h3><strong>$100 → $90 <b class="down">−10%</b></strong></div>

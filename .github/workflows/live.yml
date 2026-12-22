@@ -1,6 +1,11 @@
 name: Live Updates
 on:
   workflow_dispatch:
+    inputs:
+      second_lap:
+        description: Capture a second version after one minute to verify the live comparison
+        type: boolean
+        default: false
   schedule:
     - cron: '*/10 * * * *'
 
@@ -38,7 +43,7 @@ jobs:
           ZE_WAIT_FOR_DEPLOYMENTS: 'true'
           ZE_FAIL_BUILD: 'true'
           MODE: ${{ vars.MARKET_MODE }}
-          LAPS: ${{ github.event_name == 'schedule' && '10' || '1' }}
+          LAPS: ${{ github.event_name == 'schedule' && '10' || (inputs.second_lap && vars.MARKET_MODE == 'live' && '2' || '1') }}
         run: |
           start=$SECONDS
           for ((lap=1; lap<=LAPS; lap++)); do
