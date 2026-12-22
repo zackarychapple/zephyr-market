@@ -1,0 +1,47 @@
+# Run Pit Lane on Zephyr
+
+This repository uses the `zephyr-market` application in the `zephyr-market` project under `zackarychapple`. For a fork, update both identifiers in the [Zephyr client](../scripts/zephyr.mjs) and the repository links in [the page](../site/index.html).
+
+## Prepare GitHub Actions
+
+1. Link the GitHub Actions actor to Zephyr. Give the actor permission to deploy to both environments.
+2. Save an organization [Zephyr CI token](https://docs.zephyr-cloud.io/features/ci-tokens) as the Actions secret `ZE_CI_TOKEN`. Replace it before it expires.
+3. Save the [Vers](https://vers.sh/) API key as the Actions secret `VERS_API_KEY`. The key must permit image imports and VM creation, execution and deletion.
+4. Keep **Production** disabled during setup. Enable **Live Updates**.
+5. Set the repository variable `MARKET_MODE` to `bootstrap`. Run **Live Updates** manually from `main`. Save the version URL from the log.
+
+Bootstrap publishes one snapshot with no previous prices. Only a manual run can use bootstrap mode. Never put credentials in the website, a workflow file or the VM image.
+
+## Connect the tag and environments
+
+Open the application in Zephyr. Use **DevOps → Tags** and **DevOps → Environments**.
+
+| Object | Configuration | Expected result |
+| --- | --- | --- |
+| Tag `live-updates` | Branch equals `main` **AND** CI Status equals `true` | The tag selects the bootstrap build. |
+| Environment `live-updates` | Follow the `live-updates` tag | The environment and tag have the same snapshot ID. |
+| Environment `production` | Select a specific version | Production keeps that version when a build moves the tag. |
+
+Use the bootstrap version as the first production baseline for a new app. Keep the existing production baseline when you reconnect an app.
+
+1. Set `MARKET_MODE` to `live`. This enables scheduled builds.
+2. Run **Live Updates** from `main`. Select the second lap option to check two consecutive builds.
+3. Inspect `snapshot.json` at each version URL. Check the previous builds and URLs under `comparisons.live` and `comparisons.production`.
+4. Enable **Production**. Run it once. Check that the production snapshot and immutable URL match the promoted build.
+
+## How the two loops run
+
+Both workflows use `*/10 * * * *`. [GitHub schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) have a five-minute minimum. GitHub can delay or drop scheduled jobs. In public repositories, GitHub can disable schedules after 60 days without activity.
+
+- **Inner loop.** [Live Updates](../.github/workflows/live.yml) starts one [Vers VM](../scripts/vers.mjs) per run. The VM uses one vCPU, 256 MiB of memory and a Python image. Each scheduled run targets ten captures, 60 seconds apart. A manual run takes one or two captures.
+- **Outer loop.** [Production](../.github/workflows/production.yml) promotes the latest eligible live version. It skips the write when Production already serves that version. A delayed run can promote a different lap than the simulation shows.
+
+The VM receives a public CoinGecko request. GitHub Actions validates the response and reads both previous versions. The [build](../scripts/build.mjs) rejects missing quotes, nonpositive prices, quotes older than ten minutes and timestamps that move backward. Identical prices can produce a valid new build with zero change.
+
+The [promotion check](../scripts/zephyr.mjs) stops if the tag and environment disagree, the live URL differs from the latest version, or Production has changed since capture. Wait for a fresh live build before you retry. A pending approval does not confirm a deployment.
+
+## Costs, pause and rollback
+
+Vers can charge for compute and storage. The first run imports a reusable Python image. Each run requests VM deletion during cleanup. The VM also has a 15-minute workload limit and requests deletion when that workload exits. Check Vers for remaining computers with the `zephyr-market` label after a cancellation.
+
+Remove `MARKET_MODE` to block new releases. Cancel active runs and verify VM deletion. To roll back, select a retained production version in Zephyr. Verify the build and prices. Run a new live build against that baseline before you resume promotions.
