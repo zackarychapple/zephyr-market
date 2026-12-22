@@ -6,24 +6,32 @@
 [![Production](https://github.com/zackarychapple/zephyr-market/actions/workflows/production.yml/badge.svg)](https://github.com/zackarychapple/zephyr-market/actions/workflows/production.yml)
 [![Check market data](https://github.com/zackarychapple/zephyr-market/actions/workflows/test.yml/badge.svg)](https://github.com/zackarychapple/zephyr-market/actions/workflows/test.yml)
 
-**Bitcoin gained 0.016% and lost 0.139% at the same price.** Both results came from one Zephyr build. Each environment compared the price with its own previous release.
+**Cardano finished first in Live Updates and last in Production at the same price.** Both environments served the same Zephyr version. Each compared ADA with its own previous release.
 
-[![Pit Lane leaderboard from the first lap of the two-build CI run. Bitcoin ranks second at $44,962.00.](docs/pit-lane.png)](https://zackary-chapple-31393-zephyr-market-zephyr-market-b231439e6-ze.zephyrcloud.app/?track=live)
+[![Pit Lane leaderboard at 00:15:19 UTC. ADA leads at $0.125467.](docs/pit-lane.png)](https://zackary-chapple-31400-zephyr-market-zephyr-market-8ac63ed0b-ze.zephyrcloud.app/?track=live)
 
 ## Replay the finish
 
-Open either replay. Check the build number and timestamp, then compare the Bitcoin rows. Both links open the same immutable version.
+Open the two views below. Check the capture time and compare the ADA rows.
 
-| Replay | Previous BTC | Captured BTC | Change | Rank |
+| View | Previous ADA | Captured ADA | Change | Rank |
 | --- | ---: | ---: | ---: | ---: |
-| [Live Updates](https://zackary-chapple-31393-zephyr-market-zephyr-market-b231439e6-ze.zephyrcloud.app/?track=live) | $44,955.00 | $44,962.00 | **+0.016%** | 2 |
-| [Production](https://zackary-chapple-31393-zephyr-market-zephyr-market-b231439e6-ze.zephyrcloud.app/?track=production) | $45,024.37 | $44,962.00 | **−0.139%** | 4 |
+| [Live Updates](https://zackary-chapple-31400-zephyr-market-zephyr-market-8ac63ed0b-ze.zephyrcloud.app/?track=live) | $0.125408 | $0.125467 | **+0.047%** | 1 |
+| [Production](https://zackary-chapple-31400-zephyr-market-zephyr-market-8ac63ed0b-ze.zephyrcloud.app/?track=production) | $0.125892 | $0.125467 | **−0.338%** | 6 |
 
-[Inspect the six quotes and both comparisons](https://zackary-chapple-31393-zephyr-market-zephyr-market-b231439e6-ze.zephyrcloud.app/snapshot.json) · [Open the next lap](https://zackary-chapple-31394-zephyr-market-zephyr-market-96eadee11-ze.zephyrcloud.app/?track=live) · [See the CI run](https://github.com/zackarychapple/zephyr-market/actions/runs/50931779432) · [See the promotion](https://github.com/zackarychapple/zephyr-market/actions/runs/50932072395)
+[Inspect the six quotes](https://zackary-chapple-31400-zephyr-market-zephyr-market-8ac63ed0b-ze.zephyrcloud.app/snapshot.json) · [See the CI run](https://github.com/zackarychapple/zephyr-market/actions/runs/50933099252) · [See the promotion](https://github.com/zackarychapple/zephyr-market/actions/runs/50933213196)
 
-The page includes all six prices and both comparisons. Open an old version and you can still see the market it captured. The browser never calls CoinGecko.
+[![The replay shows five saved captures. The selected capture was at 00:15:19 UTC.](docs/replay.png)](https://zackary-chapple-31400-zephyr-market-zephyr-market-8ac63ed0b-ze.zephyrcloud.app/#how)
 
-## Ten laps. One release.
+Select **Replay 10 min** to step through recorded prices. The green marker follows the selected capture. The white marker on the red track marks the previous production capture when it falls in the window. Each change uses the first available price in the window. Gaps stay visible.
+
+### Read the lap times
+
+[Open the timing breakdown](https://zackary-chapple-31400-zephyr-market-zephyr-market-8ac63ed0b-ze.zephyrcloud.app/#timings) for the [preceding live build](https://github.com/zackarychapple/zephyr-market/actions/runs/50932586951). Vers took 1,003 ms to start. Its 947 ms execution included a 76 ms CoinGecko request. Zephyr reported 1,573 ms for deployment, including 1,147 ms for target updates. The runner verified the version in another 830 ms.
+
+The page shows the previous live build’s timings because Zephyr receives the page before its own deployment completes. Each GitHub Actions summary records the current run. [See what each timer measures](docs/operations.md#read-the-lap-times).
+
+## How the two workflows run
 
 | Circuit | Target | What happens |
 | --- | --- | --- |

@@ -45,3 +45,26 @@ The [promotion check](../scripts/zephyr.mjs) stops if the tag and environment di
 Vers can charge for compute and storage. The first run imports a reusable Python image. Each run requests VM deletion during cleanup. The VM also has a 15-minute workload limit and requests deletion when that workload exits. Check Vers for remaining computers with the `zephyr-market` label after a cancellation.
 
 Remove `MARKET_MODE` to block new releases. Cancel active runs and verify VM deletion. To roll back, select a retained production version in Zephyr. Verify the build and prices. Run a new live build against that baseline before you resume promotions.
+
+## Read the lap times
+
+Each Live Updates run writes one row per verified lap to its GitHub Actions summary. All times use milliseconds.
+
+| Measurement | Start and end |
+| --- | --- |
+| Vers startup | The runner sends the create request and receives confirmation that the VM is ready. This excludes image lookup and import. |
+| Vers execution | The runner sends the execution request and receives the result. This includes the Python process and CoinGecko request. |
+| CoinGecko | Python opens the HTTPS request and reads the response body inside the VM. |
+| Assets and snapshot | Zephyr measures both uploads. They can overlap. |
+| Target updates | Zephyr sends the build metadata and waits for the deployment targets to update. |
+| Zephyr deploy | Zephyr starts a new build and reports the edge deployment. This includes uploads and target updates. |
+| Full CLI | The runner starts the Zephyr CLI and waits for it to exit. |
+| Verification | The runner checks the tag, environment, immutable URL and build ID. This includes retries. |
+
+Production reports its promotion request and verification separately. If Production already serves the live version, the workflow skips the request.
+
+The published page shows the previous live build’s times. The current build finishes publishing after its files are complete. GitHub caches only the last verified timing record for the next run. A missing cache entry or a different build ID leaves the timing section off the page. The workflow log retains the measurements.
+
+## Replay prices
+
+Each build keeps the preceding ten minutes of live captures in `snapshot.json`. The replay compares each price with the first capture in that window. Each step selects a recorded capture. The time between captures can vary. The leaderboard uses the previous version in the selected environment as its baseline.
