@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { previousTiming, timingSummary, zephyrTimes } from '../scripts/timing.mjs'
+import { previousTiming, promotionTiming, timingSummary, zephyrTimes } from '../scripts/timing.mjs'
 
 test('parse Zephyr timers separately even when uploads overlap', () => {
   const log = [
@@ -34,4 +34,14 @@ test('publish only whitelisted times for the previous live build', async t => {
   assert.equal(result.deployMs, 938)
   assert.equal(result.execMs, null)
   assert.equal(result.extra, undefined)
+})
+test('production measurements require a complete verified record', async t => {
+  const path = await mkdtemp(join(tmpdir(), 'promotion-'))
+  t.after(() => rm(path, {recursive: true, force: true}))
+  const file = join(path, 'promotion.json')
+  const record = {build:'123-1-1', runId:'456', verifiedAt:new Date().toISOString(), promoteMs:100, verifyMs:900}
+  await writeFile(file, JSON.stringify({...record, extra: 'ignore'}))
+  assert.deepEqual(await promotionTiming(file),record)
+  await writeFile(file, JSON.stringify({...record, verifyMs:null}))
+  assert.equal(await promotionTiming(file),null)
 })

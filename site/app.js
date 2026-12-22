@@ -87,72 +87,147 @@ if (lap && lap.build === snapshot.comparisons.live?.build) {
   byId('timings').hidden = false
   byId('timing-link').hidden = false
 }
-const frames = [...(snapshot.history ?? []), {
-  capturedAt: snapshot.capturedAt,
-  prices: Object.fromEntries(Object.keys(assets).map(id => [id, snapshot.quotes[id].usd])),
-}]
-const end = Date.parse(snapshot.capturedAt)
+// Replay completed releases. A build cannot record its own final deployment time.
+const measured = (snapshot.history ?? []).filter(frame => {
+  const t = frame.timing
+  return t?.build === frame.build && frame.changes &&
+    [t.execMs, t.requestMs, t.vmReadyMs, t.cliMs, t.verifyMs, t.deployMs].every(Number.isFinite) && t.cliMs >= t.deployMs
+})
+const latest = measured.at(-1)
+const end = Date.parse(latest?.capturedAt ?? snapshot.capturedAt)
 const start = end - 600000
-const first = frames[0]
-const last = frames.length - 1
+const frames = measured.filter(frame => Date.parse(frame.capturedAt) >= start)
 const seek = byId('seek')
 const drive = byId('drive')
-const openFrame = byId('open-frame')
-const frameTime = frame => Date.parse(frame.capturedAt)
-const gaps = frames.slice(1).filter((frame, i) => frameTime(frame) - frameTime(frames[i]) > 90000)
-byId('window').textContent = clock(start) + ' – ' + clock(end) + ' UTC · ' + frames.length +
-  (last ? ' live captures' : ' live capture') + (gaps.length ? ' · Gaps over 90 seconds' : '')
-byId('change-base').textContent = last ? 'Change since ' + clock(first.capturedAt) + ' UTC' : 'First capture in this window'
-seek.max = last
-seek.disabled = drive.disabled = !last
-if (!last) byId('replay').textContent = 'View capture'
+const last = frames.length - 1
+let selected = 'bitcoin'
+let timer
+const ms = value => value.toLocaleString('en-US') + ' ms'
+const svg = (type, attrs) => {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', type)
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
+  return node
+}
 
-function place(marker, loop, time) {
-  const path = byId(loop)
-  const position = (time - start) / (end - start)
-  const point = path.getPointAtLength(position * path.getTotalLength())
-  marker.setAttribute('cx', point.x)
-  marker.setAttribute('cy', point.y)
+function drawTrack(name, trackId, parts) {
+  const track = byId(trackId)
+  const ring = byId(name + '-sectors')
+  const key = byId(name + '-key')
+  ring.replaceChildren()
+  key.replaceChildren()
+  const total = parts.reduce((sum, part) => sum + part[2], 0)
+  const length = track.getTotalLength()
+  let offset = 0
+  for (const [code, label, duration, color] of parts) {
+    const span = total ? length * duration / total : 0
+    const group = svg('g', {})
+    const title = svg('title', {})
+    title.textContent = label + ' · ' + ms(duration)
+    const stroke = svg('use', {
+      href: '#' + trackId, stroke: color, fill: 'none', 'stroke-width': 31,
+      'stroke-dasharray': Math.max(0, span - 3) + ' ' + length, 'stroke-dashoffset': -offset,
+    })
+    group.append(title, stroke)
+    if (span > 36) {
+      // Reverse the path along the lower straight so its text stays upright.
+      const middle = offset + span / 2
+      const reverse = track.getPointAtLength(middle).y > 128
+      const text = svg('text', { 'text-anchor': 'middle', 'font-weight': 800, 'font-size': 17, fill: 'white', dy: 6 })
+      const arc = svg('textPath', {
+        href: '#' + trackId + (reverse ? '-back' : ''),
+        startOffset: reverse ? length - middle : middle,
+      })
+      const compact = [code, label.split(' ')[0], ms(duration)].join(' ')
+      arc.textContent = span > compact.length * 10 + 28 ? compact : span > 132 ? code + ' · ' + ms(duration) : code
+      text.append(arc)
+      group.append(text)
+    }
+    ring.append(group)
+    offset += span
+    const row = document.createElement('div')
+    row.className = 'sector'
+    const badge = document.createElement('b')
+    badge.style.backgroundColor = color
+    badge.textContent = code
+    const value = document.createElement('strong')
+    value.textContent = ms(duration)
+    row.append(badge, label, value)
+    key.append(row)
+    for (const node of [row, group]) {
+      node.addEventListener('pointerenter', () => {
+        stroke.setAttribute('stroke-width', 37)
+        row.classList.add('highlight')
+      })
+      node.addEventListener('pointerleave', () => {
+        stroke.setAttribute('stroke-width', 31)
+        row.classList.remove('highlight')
+      })
+    }
+  }
+  return total
 }
-for (const frame of frames) {
-  const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
-  dot.setAttribute('r', '6')
-  place(dot, 'inner', frameTime(frame))
-  byId('dots').append(dot)
-}
-const prodTime = Date.parse(snapshot.comparisons.production?.capturedAt)
-if (prodTime >= start && prodTime <= end) {
-  place(byId('prod-car'), 'outer', prodTime)
-  byId('prod-car').setAttribute('visibility', 'visible')
+
+const promotion = snapshot.promotion
+if (promotion) {
+  const total = drawTrack('production', 'outer', [
+    ['A', 'Promote version', promotion.promoteMs, '#922616'],
+    ['B', 'Verify production', promotion.verifyMs, '#ce3522'],
+  ])
+  const log = byId('production-log')
+  log.textContent = 'Verified ' + clock(promotion.verifiedAt) + ' UTC · ' + ms(total) + ' · CI log ↗'
+  log.href = runURL(promotion.runId)
+  log.hidden = false
+} else {
+  byId('production-key').textContent = 'No promotion time was recorded for this run.'
 }
 
 const cells = Object.entries(assets).map(([id, [ticker, decimals]]) => {
   const row = byId('moves').insertRow()
-  row.insertCell().textContent = ticker
+  const pick = document.createElement('button')
+  pick.type = 'button'
+  pick.textContent = ticker
+  pick.setAttribute('aria-label', 'Follow ' + ticker + ' on the track')
+  pick.addEventListener('click', () => {
+    selected = id
+    selectFrame(Number(seek.value))
+  })
+  row.insertCell().append(pick)
   const usd = row.insertCell()
   const change = row.insertCell()
-  return (frame, index) => {
-    const value = frame.prices[id]
-    const base = first.prices[id]
-    usd.textContent = price(value, decimals)
-    change.textContent = index ? percentText((value - base) / base * 100) : '—'
-    change.className = value > base ? 'up' : value < base ? 'down' : ''
+  return frame => {
+    const delta = frame.changes[id]
+    pick.setAttribute('aria-pressed', String(selected === id))
+    usd.textContent = price(frame.prices[id], decimals)
+    change.textContent = percentText(delta)
+    change.className = delta > 0 ? 'up' : delta < 0 ? 'down' : ''
   }
 })
-let timer
 function selectFrame(index) {
   const frame = frames[index]
   seek.value = index
   const time = clock(frame.capturedAt)
-  byId('lap-count').textContent = time
-  const gap = index && Math.round((frameTime(frame) - frameTime(frames[index - 1])) / 1000)
-  const status = 'Capture ' + (index + 1) + ' of ' + frames.length + (gap > 90 ? ' · ' + gap + 's gap' : '')
-  byId('race-status').textContent = status
-  seek.setAttribute('aria-valuetext', status + ' at ' + time + ' UTC')
-  openFrame.href = frame.url ? frame.url + '/?track=live' : '#leaderboard'
-  openFrame.textContent = frame.url ? 'Open version ↗' : 'Latest prices ↑'
-  place(byId('live-car'), 'inner', frameTime(frame))
-  for (const update of cells) update(frame, index)
+  const timing = frame.timing
+  const total = drawTrack('live', 'inner', [
+    ['1', 'Vers execution', timing.execMs, '#155872'],
+    ['2', 'Zephyr deploy', timing.deployMs, '#171819'],
+    ['3', 'CLI overhead', timing.cliMs - timing.deployMs, '#525b70'],
+    ['4', 'Verify live', timing.verifyMs, '#17644d'],
+  ])
+  byId('exec-detail').textContent = 'Vers includes ' + ms(timing.requestMs) + ' for CoinGecko. VM startup took ' +
+    ms(timing.vmReadyMs) + ' once per run.'
+  byId('lap-time').textContent = ms(total)
+  const delta = frame.changes[selected]
+  byId('change-title').textContent = assets[selected][0] + ' PRICE CHANGE'
+  byId('lap-delta').textContent = percentText(delta)
+  byId('lap-delta').setAttribute('fill', delta > 0 ? '#24733c' : delta < 0 ? '#b02c1a' : '#171819')
+  byId('lap-coin').textContent = assets[selected][0] + ' · ' + time + ' UTC'
+  byId('lap-count').textContent = 'Lap ' + (index + 1) + ' of ' + frames.length
+  const gap = index && Math.round((Date.parse(frame.capturedAt) - Date.parse(frames[index - 1].capturedAt)) / 1000)
+  byId('race-status').textContent = gap ? '+' + gap + 's since last lap' : 'First recorded lap'
+  seek.setAttribute('aria-valuetext', byId('lap-count').textContent + ' at ' + time + ' UTC')
+  byId('open-frame').href = frame.url + '/?track=live'
+  byId('open-frame').textContent = 'Open version ↗'
+  for (const update of cells) update(frame)
 }
 function pause() {
   clearInterval(timer)
@@ -160,22 +235,32 @@ function pause() {
   drive.textContent = Number(seek.value) === last ? 'Replay' : 'Play'
 }
 function play() {
-  if (!last) return
+  if (last < 1) return
   pause()
   if (Number(seek.value) === last) selectFrame(0)
   drive.textContent = 'Pause'
   timer = setInterval(() => {
     selectFrame(Number(seek.value) + 1)
     if (Number(seek.value) === last) pause()
-  }, 1800)
+  }, 2400)
 }
-seek.addEventListener('input', () => {
-  pause()
-  selectFrame(Number(seek.value))
-})
-drive.addEventListener('click', () => timer ? pause() : play())
-byId('replay').addEventListener('click', () => {
-  selectFrame(0)
-  play()
-})
-selectFrame(last)
+if (latest) {
+  byId('window').textContent = clock(start) + ' – ' + clock(end) + ' UTC · ' + frames.length +
+    (last ? ' timed laps' : ' timed lap') + ' · Select an asset to follow its price.'
+  seek.max = last
+  seek.disabled = drive.disabled = !last
+  if (!last) byId('replay').textContent = 'View lap'
+  seek.addEventListener('input', () => {
+    pause()
+    selectFrame(Number(seek.value))
+  })
+  drive.addEventListener('click', () => timer ? pause() : play())
+  byId('replay').addEventListener('click', () => {
+    selectFrame(0)
+    play()
+  })
+  selectFrame(last)
+} else {
+  byId('how').hidden = true
+  byId('replay').hidden = true
+}

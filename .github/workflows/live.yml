@@ -38,6 +38,13 @@ jobs:
           path: ${{ runner.temp }}/last-lap.json
           key: pit-lane-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: pit-lane-v1-
+      - name: Read the last measured production promotion
+        if: vars.MARKET_MODE == 'live'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/promotion.json
+          key: pit-production-v1-latest
+          restore-keys: pit-production-v1-
       - name: Start a Vers VM
         id: vers
         env:

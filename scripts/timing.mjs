@@ -57,3 +57,13 @@ export async function previousTiming(file, previousBuild) {
     return null
   }
 }
+export async function promotionTiming(file) {
+  try {
+    const { build, runId, verifiedAt, promoteMs, verifyMs } = JSON.parse(await readFile(file, 'utf8'))
+    if (!/^\d+-\d+-\d+$/.test(build) || !/^\d+$/.test(runId) || !Number.isFinite(Date.parse(verifiedAt))) return null
+    if (![promoteMs, verifyMs].every(value => Number.isSafeInteger(value) && value >= 0)) return null
+    return { build, runId, verifiedAt, promoteMs, verifyMs }
+  } catch {
+    return null
+  }
+}

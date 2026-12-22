@@ -67,8 +67,8 @@
         <div class="explain">
           <figure class="circuit">
             <svg viewBox="0 0 560 280" role="img" aria-labelledby="track-title track-desc">
-              <title id="track-title">Live captures and the production baseline</title>
-              <desc id="track-desc">Each dot on the inner track is a live capture. The outer track marks the previous production capture when it falls in this window.</desc>
+              <title id="track-title">Lap time and price change</title>
+              <desc id="track-desc">The inner loop shows the selected live lap. The outer loop shows the last recorded production promotion. Each segment represents its share of measured time.</desc>
               <defs>
                 <pattern id="finish" width="12" height="12" patternUnits="userSpaceOnUse">
                   <rect width="12" height="12" fill="white"/>
@@ -77,40 +77,50 @@
 
                 <path id="outer" d="M280 24H432a104 104 0 0 1 0 208H128a104 104 0 0 1 0-208Z"/>
                 <path id="inner" d="M280 66H432a62 62 0 0 1 0 124H128a62 62 0 0 1 0-124Z"/>
+                <path id="inner-back" d="M280 66H128a62 62 0 0 0 0 124H432a62 62 0 0 0 0-124Z"/>
+                <path id="outer-back" d="M280 24H128a104 104 0 0 0 0 208H432a104 104 0 0 0 0-208Z"/>
               </defs>
-              <g fill="none" stroke-width="27">
-                <use href="#outer" stroke="#c6301d"/>
-                <use href="#inner" stroke="#171819"/>
-              </g>
-              <g fill="none" stroke="white" stroke-opacity=".6" stroke-width="2" stroke-dasharray="10 9">
+              <g fill="none" stroke="#d7d6cf" stroke-width="31">
                 <use href="#outer"/><use href="#inner"/>
               </g>
-              <path fill="url(#finish)" d="M268 5h24v81h-24z"/>
-              <g text-anchor="middle" fill="#171819" font-weight="900">
-                <text x="280" y="122" font-size="20" letter-spacing="2" id="lap-status">CAPTURE · UTC</text>
-                <text x="280" y="161" font-size="38" id="lap-count"></text>
+              <g id="production-sectors"></g>
+              <g id="live-sectors"></g>
+              <path fill="url(#finish)" d="M270 5h20v81h-20z"/>
+              <g fill="#171819" text-anchor="middle" font-weight="900">
+                <text x="194" y="119" font-size="16" letter-spacing="1">LAP TIME</text>
+                <text x="364" y="119" font-size="15" id="change-title">PRICE CHANGE</text>
+                <path stroke="#aaa" d="M272 101v55"/>
+                <text x="194" y="152" font-size="30" id="lap-time"></text>
+                <text x="364" y="152" font-size="29" id="lap-delta"></text>
               </g>
-              <g id="dots" fill="white"></g>
-              <circle id="prod-car" r="10" stroke="#171819" stroke-width="3" fill="white" visibility="hidden"/>
-              <circle id="live-car" r="11" stroke="#171819" stroke-width="3" fill="#bcf85a"/>
             </svg>
-            <figcaption>
-              <span>Live Updates · 1 min</span>
-              <span>Production · 10 min</span>
-            </figcaption>
+            <figcaption class="row"><strong id="lap-count"></strong><a id="open-frame"></a></figcaption>
             <div class="playback">
               <button id="drive" type="button">Play</button>
               <input type="range" min="0" value="0" id="seek" aria-label="Select a recorded capture">
             </div>
-            <div class="row"><span id="race-status" role="status"></span><a id="open-frame"></a></div>
+            <div class="row"><span id="race-status" role="status"></span><span id="lap-coin"></span></div>
           </figure>
           <div>
             <table class="replay-table">
-              <caption id="change-base"></caption>
+              <caption id="change-base">Change from the previous live capture</caption>
               <thead><tr><th scope="col">Asset</th><th scope="col">Price (USD)</th><th scope="col">Change</th></tr></thead>
               <tbody id="moves"></tbody>
             </table>
           </div>
+        </div>
+        <div class="sector-key">
+          <section>
+            <h3>Inner loop · Live Updates / 1 min</h3>
+            <div id="live-key"></div>
+            <p id="exec-detail"></p>
+          </section>
+          <section>
+            <h3>Outer loop · Production / 10 min</h3>
+            <div id="production-key"></div>
+            <a id="production-log" hidden></a>
+            <p>The live lap includes Vers execution, the Zephyr CLI and verification. The outer loop shows the last recorded promotion, separate from the replay.</p>
+          </section>
         </div>
       </div>
     </section>

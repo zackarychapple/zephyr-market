@@ -21,7 +21,7 @@ export async function history(previous, capturedAt, read = json) {
   // Older releases have only a predecessor link. Stop once a release carries its own history.
   while (cursor && records.length < 30) {
     const time = Date.parse(cursor.capturedAt)
-    if (!(time >= start && time < end) || !isVersion(cursor.url)) break
+    if (!(time >= start && time <= end) || !isVersion(cursor.url)) break
     if (records.length && time >= Date.parse(records[0].capturedAt)) break
     records.unshift(frame(cursor))
     if (Array.isArray(cursor.history)) {
@@ -45,4 +45,30 @@ export async function history(previous, capturedAt, read = json) {
     }
   }
   return records
+}
+
+// A version's final timings become available in its successor. Join by build ID,
+// including across the transition from price-only history to timed history.
+export async function timedHistory(previous, lastLap, read = json) {
+  const frames = await history(previous, previous.capturedAt, read)
+  const sources = await Promise.all(frames.map(async record => {
+    if (record.build === previous.build) return previous
+    if ('timing' in record && 'changes' in record) return null
+    try {
+      const version = await read(record.url + '/snapshot.json')
+      if (version.build === record.build && version.capturedAt === record.capturedAt) return version
+    } catch {
+      console.warn('Could not recover an earlier lap from its immutable version.')
+    }
+    return null
+  }))
+  return frames.map((record, index) => {
+    const timing = index === frames.length - 1 ? lastLap : record.timing ?? sources[index + 1]?.lastLap
+    const changes = sources[index]?.comparisons?.live?.changes
+    return {
+      ...record,
+      timing: timing?.build === record.build ? timing : null,
+      changes: changes ? Object.fromEntries(assets.map(id => [id, changes[id].percent])) : record.changes ?? null,
+    }
+  })
 }

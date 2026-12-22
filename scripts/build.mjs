@@ -1,5 +1,5 @@
-import { history } from './history.mjs'
-import { previousTiming } from './timing.mjs'
+import { timedHistory } from './history.mjs'
+import { previousTiming, promotionTiming } from './timing.mjs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { json, priceURL, snapshot } from './market.mjs'
 import { client, origin, readVersion, targets } from './zephyr.mjs'
@@ -21,8 +21,9 @@ const build = process.env.GITHUB_RUN_ID
   : 'local'
 const data = { ...snapshot(build, quotes, previous), origins }
 if (mode === 'live') {
-  data.history = await history(previous.live, data.capturedAt)
   data.lastLap = await previousTiming(process.env.RUNNER_TEMP + '/last-lap.json', previous.live.build)
+  data.history = await timedHistory(previous.live, data.lastLap)
+  data.promotion = await promotionTiming(process.env.RUNNER_TEMP + '/promotion.json')
 }
 if (mode !== 'local') data.source = 'CoinGecko via Vers'
 for (const [name, prior] of Object.entries(previous)) {
