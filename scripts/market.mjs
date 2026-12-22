@@ -1,7 +1,7 @@
 export const assets = ['bitcoin', 'ethereum', 'solana', 'ripple', 'dogecoin', 'cardano']
 export const priceURL = new URL('https://api.coingecko.com/api/v3/simple/price')
 priceURL.search = new URLSearchParams({
-  ids: assets.join(','), vs_currencies: 'usd', include_last_updated_at: 'true',
+  ids: assets.join(','), vs_currencies: 'usd', precision: 'full', include_last_updated_at: 'true',
 })
 
 export async function json(url, options = {}) {
@@ -19,6 +19,12 @@ export function validate(quotes, now) {
     const age = now / 1000 - quote.last_updated_at
     if (age > 600 || age < -60) throw Error('Unexpected quote time for ' + id)
   }
+}
+
+export function needsNewerQuotes(quotes, previous) {
+  if (!previous) return false
+  return assets.every(id => quotes[id].last_updated_at <= previous[id].last_updated_at) ||
+    assets.some(id => quotes[id].last_updated_at < previous[id].last_updated_at)
 }
 
 export function snapshot(build, quotes, previous, now = Date.now()) {
@@ -41,7 +47,9 @@ export function snapshot(build, quotes, previous, now = Date.now()) {
       const delta = quotes[id].usd - old.usd
       changes[id] = { previousUSD: old.usd, usd: Number(delta.toFixed(12)), percent: delta / old.usd * 100 }
     }
-    comparisons[channel] = { versionId: prior.versionId, build: prior.build, changes }
+    const repeated = assets.filter(id => quotes[id].last_updated_at === prior.quotes[id].last_updated_at &&
+      quotes[id].usd === prior.quotes[id].usd)
+    comparisons[channel] = { versionId: prior.versionId, build: prior.build, changes, repeated }
   }
   return { build, capturedAt: new Date(now).toISOString(), quotes, comparisons }
 }

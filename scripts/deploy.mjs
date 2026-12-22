@@ -21,7 +21,7 @@ async function verify(versionUrl, build) {
 }
 
 const { build } = JSON.parse(await readFile('dist/snapshot.json', 'utf8'))
-const { execMs, requestMs } = JSON.parse(await readFile(process.argv[2], 'utf8'))
+const { execMs, requestMs, retryWaitMs = 0 } = JSON.parse(await readFile(process.argv[2], 'utf8'))
 const started = performance.now()
 const cli = spawnSync('./node_modules/.bin/ze-cli', ['deploy', 'dist', '--format', 'json'], { encoding: 'utf8' })
 const cliMs = Math.round(performance.now() - started)
@@ -32,7 +32,7 @@ const { versionUrl } = JSON.parse(cli.stdout)
 if (!versionUrl) throw Error('Zephyr did not return a version URL.')
 const lap = {
   build, vmReadyMs: Number(process.env.VERS_STARTUP_MS),
-  execMs, requestMs, ...zephyrTimes(cli.stderr), cliMs, verifyMs: null,
+  execMs, requestMs, retryWaitMs, ...zephyrTimes(cli.stderr), cliMs, verifyMs: null,
 }
 if (lap.deployMs === null) console.warn('::warning::Zephyr did not report its edge deployment time.')
 if (process.env.MODE === 'live') {

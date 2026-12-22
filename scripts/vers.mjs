@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { appendFile, writeFile } from 'node:fs/promises'
+import { appendFile, readFile, writeFile } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
-import { priceURL, validate } from './market.mjs'
+import { needsNewerQuotes, priceURL, validate } from './market.mjs'
 
 const imageName = 'zephyr-market-python-3-12-slim'
 const key = process.env.VERS_API_KEY
@@ -57,7 +57,7 @@ async function start() {
   console.log('Vers VM ready in ' + vmReadyMs + ' ms.')
 }
 
-async function capture(path, file) {
+async function capture(path) {
   // Only the public URL and this program cross the VM boundary.
   const program = [
     'import json, sys, time, urllib.request',
@@ -79,9 +79,8 @@ async function capture(path, file) {
   const { quotes, requestMs } = JSON.parse(result.stdout)
   if (!Number.isSafeInteger(requestMs) || requestMs < 0) throw Error('Invalid request time.')
   validate(quotes, Date.now())
-  await writeFile(file, JSON.stringify({ quotes, requestMs, execMs }))
   console.log('Vers exec ' + execMs + ' ms including CoinGecko ' + requestMs + ' ms.')
-  console.log('Received six validated USD quotes from Vers.')
+  return { quotes, requestMs, execMs }
 }
 
 const [, , task, file] = process.argv
@@ -91,7 +90,21 @@ if (task === 'start') {
 } else if (!id) {
   throw Error('Missing Vers computer ID.')
 } else if (task === 'capture') {
-  await capture('computers/' + id, file)
+  const prior = process.env.MODE === 'live'
+    ? JSON.parse(await readFile(process.argv[4], 'utf8')).previous.live.quotes
+    : null
+  const path = 'computers/' + id
+  const result = await capture(path)
+  if (needsNewerQuotes(result.quotes, prior)) {
+    console.log('CoinGecko has not advanced. Checking again in 20 seconds.')
+    await delay(20000)
+    const next = await capture(path)
+    result.quotes = next.quotes
+    result.requestMs += next.requestMs
+    result.execMs += next.execMs
+    result.retryWaitMs = 20000
+  }
+  await writeFile(file, JSON.stringify(result))
 } else if (task === 'delete') {
   await complete(await request('computers/' + id, 'DELETE'))
   console.log('Vers confirmed VM deletion.')

@@ -43,17 +43,65 @@ function price(amount, decimals) {
   return amount.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 }
 
+const svg = (type, attrs) => {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', type)
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
+  return node
+}
+
+function trend(id, usd) {
+  const end = Date.parse(snapshot.capturedAt)
+  const start = end - 600000
+  const points = (snapshot.history ?? []).filter(f => Date.parse(f.capturedAt) >= start)
+    .map(f => [Date.parse(f.capturedAt), f.prices[id]])
+  points.push([end, usd])
+  const values = points.map(point => point[1])
+  const low = Math.min(...values)
+  const high = Math.max(...values)
+  const graph = svg('svg', { viewBox: '0 0 148 32', role: 'img', 'aria-label': values.length + ' prices, low $' + low + ', high $' + high })
+  const coords = points.map(([t, v]) => [3 + (t - start) / 600000 * 142, high === low ? 16 : 28 - (v - low) / (high - low) * 24])
+  const color = usd > values[0] ? 'var(--green)' : usd < values[0] ? '#ff8269' : 'var(--muted)'
+  for (const [i, [x, y]] of coords.entries()) {
+    if (i && points[i][0] - points[i-1][0] <= 90000) {
+      graph.append(svg('line', { x1: coords[i-1][0], y1: coords[i-1][1], x2: x, y2: y, stroke: color, 'stroke-width': 2 }))
+    }
+    graph.append(svg('circle', { cx:x, cy:y, r:i === coords.length - 1 ? 3 : 1.8, fill:color }))
+  }
+  const line = document.createElement('div')
+  line.className = 'history-line'
+  line.append(graph)
+  if (points.length > 1) {
+    const delta = document.createElement('span')
+    delta.textContent = percentText((usd - values[0]) / values[0] * 100)
+    delta.style.color = color
+    delta.title = 'Change since ' + clock(points[0][0]) + ' UTC'
+    line.append(delta)
+  }
+  return line
+}
+
 const rows = Object.entries(assets).map(([id, [ticker, decimals]]) => ({
-  ticker, decimals, usd: snapshot.quotes[id].usd, change: comparison?.changes[id],
+  id, ticker, decimals, usd: snapshot.quotes[id].usd, change: comparison?.changes[id],
+  repeated: comparison?.repeated?.includes(id),
 }))
-if (comparison) rows.sort((a, b) => b.change.percent - a.change.percent)
+if (comparison) rows.sort((a, b) => Number(a.repeated) - Number(b.repeated) || b.change.percent - a.change.percent)
+const repeats = rows.filter(row => row.repeated).length
+if (repeats) {
+  byId('feed-status').hidden = false
+  byId('feed-status').textContent = repeats === rows.length
+    ? 'CoinGecko returned the same six quotes. The trend shows earlier prices.'
+    : 'CoinGecko repeated ' + repeats + (repeats === 1 ? ' quote.' : ' quotes.') + ' Only updated quotes are ranked.'
+}
 const peak = Math.max(...rows.map(row => Math.abs(row.change?.percent ?? 0)))
-rows.forEach(({ ticker, decimals, usd, change }, i) => {
+rows.forEach(({ id, ticker, decimals, usd, change, repeated }, i) => {
   const row = byId('prices').insertRow()
   const rank = row.insertCell()
-  rank.textContent = change ? String(i + 1).padStart(2, '0') : '—'
-  if (change) rank.className = 'rank'
+  rank.textContent = change && !repeated ? String(i + 1).padStart(2, '0') : '—'
+  if (change && !repeated) rank.className = 'rank'
   row.insertCell().textContent = ticker
+  const graph = row.insertCell()
+  graph.className = 'trend'
+  graph.append(trend(id, usd))
   const bar = row.insertCell()
   bar.className = 'bar'
   bar.setAttribute('aria-hidden', 'true')
@@ -64,7 +112,13 @@ rows.forEach(({ ticker, decimals, usd, change }, i) => {
     const direction = value > 0 ? 'up' : value < 0 ? 'down' : ''
     move.textContent = percentText(value)
     move.title = 'Previous price $' + price(change.previousUSD, decimals)
-    if (direction) {
+    if (repeated) {
+      bar.classList.add('repeat')
+      bar.textContent = 'Same quote'
+      move.className = 'repeat'
+      move.textContent = '—'
+      move.title = 'CoinGecko returned the previous quote of $' + price(change.previousUSD, decimals)
+    } else if (direction) {
       bar.classList.add(direction)
       move.className = direction
       const meter = document.createElement('i')
@@ -72,7 +126,11 @@ rows.forEach(({ ticker, decimals, usd, change }, i) => {
       bar.append(meter)
     }
   }
-  row.insertCell().textContent = price(usd, decimals)
+  const quote = row.insertCell()
+  quote.textContent = price(usd, decimals)
+  const time = document.createElement('small')
+  time.textContent = clock(snapshot.quotes[id].last_updated_at * 1000)
+  quote.append(time)
 })
 
 const lap = snapshot.lastLap
@@ -103,12 +161,6 @@ const last = frames.length - 1
 let selected = 'bitcoin'
 let timer
 const ms = value => value.toLocaleString('en-US') + ' ms'
-const svg = (type, attrs) => {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', type)
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
-  return node
-}
-
 function drawTrack(name, trackId, parts) {
   const track = byId(trackId)
   const ring = byId(name + '-sectors')
@@ -138,7 +190,9 @@ function drawTrack(name, trackId, parts) {
         startOffset: reverse ? length - middle : middle,
       })
       const compact = [code, label.split(' ')[0], ms(duration)].join(' ')
-      arc.textContent = span > compact.length * 10 + 28 ? compact : span > 132 ? code + ' · ' + ms(duration) : code
+      const short = label.split(' ')[0] + ' ' + ms(duration)
+      arc.textContent = span > compact.length * 10 + 28 ? compact
+        : span > short.length * 9 + 20 ? short : span > 90 ? code + ' ' + duration : code
       text.append(arc)
       group.append(text)
     }
@@ -214,7 +268,7 @@ function selectFrame(index) {
     ['4', 'Verify live', timing.verifyMs, '#17644d'],
   ])
   byId('exec-detail').textContent = 'Vers includes ' + ms(timing.requestMs) + ' for CoinGecko. VM startup took ' +
-    ms(timing.vmReadyMs) + ' once per run.'
+    ms(timing.vmReadyMs) + ' once per run.' + (timing.retryWaitMs ? ' Lap time excludes the retry wait of ' + ms(timing.retryWaitMs) + '.' : '')
   byId('lap-time').textContent = ms(total)
   const delta = frame.changes[selected]
   byId('change-title').textContent = assets[selected][0] + ' PRICE CHANGE'
@@ -263,4 +317,27 @@ if (latest) {
 } else {
   byId('how').hidden = true
   byId('replay').hidden = true
+}
+// Only stable environment URLs follow releases. Version URLs always keep their own prices.
+if (snapshot.origins?.[track] === location.origin) {
+  const refresh = byId('refresh')
+  refresh.addEventListener('click', () => location.reload())
+  async function checkRelease() {
+    if (document.hidden || !refresh.hidden) return
+    try {
+      const response = await fetch('/snapshot.json', { cache: 'no-store' })
+      if (!response.ok) return
+      const next = await response.json()
+      if (Date.parse(next.capturedAt) <= Date.parse(snapshot.capturedAt)) return
+      if (!timer && window.scrollY === 0 && document.activeElement === document.body) {
+        location.reload()
+      } else {
+        refresh.hidden = false
+      }
+    } catch {
+      // Keep the current build readable when the network is unavailable.
+    }
+  }
+  setInterval(checkRelease, 30000)
+  document.addEventListener('visibilitychange', checkRelease)
 }

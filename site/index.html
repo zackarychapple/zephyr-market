@@ -22,11 +22,14 @@
         <p><span id="baseline"></span> <a id="previous" hidden>Previous version ↗</a></p>
         <time id="captured"></time>
       </div>
+      <p id="feed-status" role="status" hidden></p>
+      <button id="refresh" type="button" hidden>Load newer prices</button>
       <table>
         <caption class="sr">Six cryptocurrencies ranked by percentage change since the previous version</caption>
         <thead><tr><th scope="col">Pos</th><th scope="col">Asset</th>
-          <th class="bar" scope="col">Move from previous build</th>
-          <th scope="col">Change</th><th scope="col">Price (USD)</th></tr></thead>
+          <th scope="col" class="trend">10 min trend</th>
+          <th class="bar" scope="col">Previous build</th>
+          <th scope="col">Change</th><th scope="col">USD · Quote UTC</th></tr></thead>
         <tbody id="prices"></tbody>
       </table>
       <div class="race-footer">

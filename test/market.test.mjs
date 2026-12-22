@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assets, snapshot, json } from '../scripts/market.mjs'
+import { assets, snapshot, json, needsNewerQuotes } from '../scripts/market.mjs'
 import { promote, readVersion, targets } from '../scripts/zephyr.mjs'
 
 const now = 1800000000000
@@ -23,6 +23,21 @@ test('each environment has a separate baseline for every coin', () => {
   assert.equal(comparisons.live.changes.dogecoin.usd, -0.00000649)
   assert.equal(comparisons.production.changes.bitcoin.percent, 12.5)
   assert.equal(Object.keys(comparisons.production.changes).length, 6)
+})
+
+test('separate repeated quotes from new quotes at an unchanged price', () => {
+  const prior = previous(90, 'a')
+  const current = quotes(90)
+  assert.equal(needsNewerQuotes(current, prior.quotes), true)
+  const repeated = snapshot('next', current, {live:prior}, now)
+  assert.deepEqual(repeated.comparisons.live.repeated, assets)
+  current.bitcoin.last_updated_at++
+  assert.equal(needsNewerQuotes(current, prior.quotes), false)
+  const live = snapshot('next', current, {live:prior}, now).comparisons.live
+  assert.equal(live.changes.bitcoin.percent, 0)
+  assert.deepEqual(live.repeated, assets.slice(1))
+  current.solana.last_updated_at--
+  assert.equal(needsNewerQuotes(current, prior.quotes), true)
 })
 
 test('invalid, stale, future and regressing quotes stop a build', () => {

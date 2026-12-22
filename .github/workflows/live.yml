@@ -68,8 +68,12 @@ jobs:
             if ((wait > 0)); then sleep "$wait"; fi
             export LAP="$lap"
             quotes="$RUNNER_TEMP/quotes-$lap.json"
-            env -u ZE_CI_TOKEN node scripts/vers.mjs capture "$quotes"
-            env -u VERS_API_KEY npm run build -- "$MODE" "$quotes"
+            baselines="$RUNNER_TEMP/baselines.json"
+            if [ "$MODE" = live ]; then
+              env -u VERS_API_KEY node scripts/baselines.mjs "$baselines"
+            fi
+            env -u ZE_CI_TOKEN node scripts/vers.mjs capture "$quotes" "$baselines"
+            env -u VERS_API_KEY -u ZE_CI_TOKEN npm run build -- "$MODE" "$quotes" "$baselines"
             env -u VERS_API_KEY node scripts/deploy.mjs "$quotes"
           done
       - name: Delete the Vers VM

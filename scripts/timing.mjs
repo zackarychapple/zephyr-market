@@ -20,6 +20,7 @@ export const fields = {
   vmReadyMs: 'Vers startup',
   execMs: 'Vers exec',
   requestMs: 'CoinGecko',
+  retryWaitMs: 'Retry wait',
   assetUploadMs: 'Assets',
   snapshotUploadMs: 'Snapshot',
   targetUpdateMs: 'Targets',
