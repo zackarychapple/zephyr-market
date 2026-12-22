@@ -1,29 +1,18 @@
 import { json } from './market.mjs'
 
+const app = 'zephyr-market.zephyr-market.zackarychapple'
+const base = 'application/zackarychapple/zephyr-market/zephyr-market/'
+
 export async function client() {
   if (!process.env.ZE_CI_TOKEN) throw Error('Set ZE_CI_TOKEN in GitHub Actions.')
   const { getToken } = await import('zephyr-agent')
   const token = await getToken()
   if (!token) throw Error('Zephyr authentication failed.')
-  const base = 'https://api.zephyr-cloud.io/v2/application/zackarychapple/zephyr-market/zephyr-market/'
-  return (path, body) => json(base + path, {
+  return (path, body) => json('https://api.zephyr-cloud.io/v2/' + path, {
     method: body ? 'POST' : 'GET',
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body),
   })
-}
-
-export async function targets(api) {
-  const [tag, live, production] = await Promise.all(
-    ['tags/live-updates', 'environment/live-updates', 'environment/production']
-      .map(async path => (await api(path)).value)
-  )
-  if (!live.id || !production.id || live.id === production.id ||
-      live.name !== 'live-updates' || production.name !== 'production' ||
-      tag.name !== 'live-updates' || tag.applicationVersionId !== live.applicationVersionId) {
-    throw Error('Check the live-updates tag and both Zephyr environments.')
-  }
-  return { live, production }
 }
 
 export function origin(host) {
@@ -32,34 +21,64 @@ export function origin(host) {
   return url.origin
 }
 
+async function resolve(api, version) {
+  const query = new URLSearchParams({
+    name: app, version, url_mode: 'version', label_alias: String(version !== '*'),
+  })
+  const { value } = await api('builder-public-api/resolve?' + query)
+  if (value?.application_uid !== app || !value.entity_id || !value.default_url) {
+    throw Error('Missing Zephyr version for ' + version)
+  }
+  return value
+}
+
+// CI tokens can read deployment history and resolve labels, but cannot read dashboard routes.
+export async function targets(api) {
+  const { entities } = await api(base + 'versions-deployed')
+  const find = (type, name) => entities.find(t => t.deployTarget === type && t.deployTargetName === name)
+  const tag = find('tag', 'live-updates')
+  const live = find('environment', 'live-updates')
+  const production = find('environment', 'production')
+  if (!live?.id || !production?.id || live.id === production.id || !live.snapshot_id ||
+      !production.snapshot_id || tag?.snapshot_id !== live.snapshot_id) {
+    throw Error('Check the live-updates tag and both Zephyr environments.')
+  }
+  async function environment(row) {
+    const result = await resolve(api, row.deployTargetName)
+    if (result.entity_type !== 'environment' || result.entity_id !== row.id) {
+      throw Error('Unexpected Zephyr environment for ' + row.deployTargetName)
+    }
+    return { id: row.id, remote_host: row.hostUrl, snapshotId: row.snapshot_id, url: origin(result.default_url) }
+  }
+  const [a, b] = await Promise.all([environment(live), environment(production)])
+  return { live: a, production: b }
+}
+
 export async function readVersion(environment, read = json) {
-  if (environment.applicationVersionId === null) return null
-  const version = environment.version
-  if (!version?.id || version.id !== environment.applicationVersionId) throw Error('Missing Zephyr version')
-  const url = origin(version.remote_host)
-  const data = await read(url + '/snapshot.json')
-  return { ...data, versionId: version.id, url }
+  if (!environment.snapshotId || !environment.url) throw Error('Missing Zephyr version')
+  const data = await read(environment.url + '/snapshot.json')
+  return { ...data, versionId: environment.snapshotId, url: environment.url }
 }
 
 export async function promote(api, read = json) {
   const { live, production } = await targets(api)
-  const id = live.applicationVersionId
-  if (!id) throw Error('Live Updates has no version.')
-  if (id === production.applicationVersionId) return 'Production already serves this version.'
+  if (live.snapshotId === production.snapshotId) return 'Production already serves this version.'
   const candidate = await readVersion(live, read)
-  if (!candidate.build || !candidate.comparisons ||
-      (candidate.comparisons.production?.versionId ?? null) !== production.applicationVersionId) {
+  if (!candidate.build || candidate.comparisons?.production?.versionId !== production.snapshotId) {
     throw Error('Production changed. Wait for the next live build.')
   }
-  const version = await api('versions/' + encodeURIComponent(id))
-  if (version.id !== id || !version.snapshot_id || version.status !== 'available') {
-    throw Error('The live version is unavailable.')
+  // The resolver may fall back to a different release. Only promote an exact URL match.
+  const version = await resolve(api, '*')
+  if (version.entity_type !== 'version' || origin(version.default_url) !== live.url) {
+    throw Error('The latest available version does not match Live Updates.')
   }
-  const result = await api('version-deploy', {
-    id, snapshot_id: version.snapshot_id, deployTarget: 'environment', deployTargetId: production.id,
+  const result = await api(base + 'version-deploy', {
+    id: version.entity_id, snapshot_id: live.snapshotId, deployTarget: 'environment', deployTargetId: production.id,
   })
   if (result.value !== true) throw Error('Zephyr did not confirm deployment.')
-  const updated = (await api('environment/production')).value
-  if (updated.applicationVersionId !== id) throw Error('Production does not yet point to ' + id)
-  return 'Promoted Zephyr version ' + id
+  const updated = (await targets(api)).production
+  if (updated.snapshotId !== live.snapshotId || updated.url !== live.url) {
+    throw Error('Production does not yet point to ' + live.url)
+  }
+  return 'Promoted ' + live.url
 }

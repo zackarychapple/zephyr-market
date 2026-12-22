@@ -15,7 +15,7 @@ test('Pit Lane embeds one snapshot without a runtime market request', async () =
 })
 
 test('the previous version link comes from Zephyr, not the snapshot body', async () => {
-  const env = { applicationVersionId: '418', version: { id: '418', remote_host: 'v418.example.org' } }
+  const env = { snapshotId: '418', url: 'https://v418.example.org' }
   const prior = await readVersion(env, async () => ({ url: 'https://other.example.org' }))
   assert.equal(prior.url, 'https://v418.example.org')
   assert.equal(prior.versionId, '418')

@@ -38,30 +38,37 @@ test('invalid, stale, future and regressing quotes stop a build', () => {
   assert.throws(() => snapshot('x', old, { live: previous(10, 'a') }, now), /Older quote/)
 })
 
-test('read only immutable releases and handle an empty environment', async () => {
-  assert.equal(await readVersion({ applicationVersionId: null }), null)
-  await assert.rejects(readVersion({ applicationVersionId: 'v' }), /Missing Zephyr/)
+test('require an immutable URL and snapshot ID', async () => {
+  await assert.rejects(readVersion({ snapshotId: 'v' }), /Missing Zephyr/)
+  await assert.rejects(readVersion({ url: 'https://new.example.org' }), /Missing Zephyr/)
 })
 
 function fixture() {
-  const env = (name, id) => ({ id: name + '-id', name, applicationVersionId: id,
-    version: { id, remote_host: id + '.example.org' } })
+  const env = (name, id) => ({ id: name + '-id', deployTargetName: name, deployTarget: 'environment',
+    snapshot_id: id, hostUrl: name + '.example.org' })
   const state = {
-    'tags/live-updates': env('live-updates', 'new'),
-    'environment/live-updates': env('live-updates', 'new'),
-    'environment/production': env('production', 'old'),
-    'versions/new': { id: 'new', snapshot_id: 'snapshot', status: 'available' },
+    tag: { ...env('live-updates', 'new'), deployTarget: 'tag' },
+    live: env('live-updates', 'new'),
+    production: env('production', 'old'),
+    latest: 'new',
   }
   const writes = []
   async function api(path, body) {
     if (body) {
-      assert.equal(path, 'version-deploy')
+      assert.match(path, /\/version-deploy$/)
       writes.push(body)
-      state['environment/production'] = env('production', body.id)
+      state.production.snapshot_id = body.snapshot_id
       return { value: true }
     }
-    assert.ok(state[path])
-    return path.startsWith('versions/') ? state[path] : { value: state[path] }
+    if (path.endsWith('/versions-deployed')) return { entities: [state.tag, state.live, state.production] }
+    assert.match(path, /^builder-public-api\/resolve[?]/)
+    const query = new URLSearchParams(path.split('?')[1])
+    const version = query.get('version')
+    const target = version === 'production' ? state.production : state.live
+    const latest = version === '*'
+    return { value: { application_uid: 'zephyr-market.zephyr-market.zackarychapple',
+      entity_type: latest ? 'version' : 'environment', entity_id: latest ? 'version-id' : target.id,
+      default_url: 'https://' + (latest ? state.latest : target.snapshot_id) + '.example.org' } }
   }
   async function read(url) {
     assert.equal(url, 'https://new.example.org/snapshot.json')
@@ -74,16 +81,16 @@ test('promote the exact version once, without a rebuild', async () => {
   const { api, read, writes } = fixture()
   await promote(api, read)
   await promote(api, read)
-  assert.deepEqual(writes, [{ id: 'new', snapshot_id: 'snapshot',
+  assert.deepEqual(writes, [{ id: 'version-id', snapshot_id: 'new',
     deployTarget: 'environment', deployTargetId: 'production-id' }])
 })
 
 test('a stale production baseline or unavailable version blocks promotion', async () => {
   const { api, read, writes, state } = fixture()
   await assert.rejects(promote(api, async () => ({ build: 'x', comparisons: {} })), /Production changed/)
-  state['versions/new'].status = 'failed'
-  await assert.rejects(promote(api, read), /unavailable/)
-  state['tags/live-updates'].applicationVersionId = 'drift'
+  state.latest = 'failed'
+  await assert.rejects(promote(api, read), /does not match/)
+  state.tag.snapshot_id = 'drift'
   await assert.rejects(targets(api), /live-updates/)
   assert.equal(writes.length, 0)
 })

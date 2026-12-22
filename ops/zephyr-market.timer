@@ -1,9 +1,0 @@
-[Unit]
-Description=Start a Zephyr Market build every two minutes
-
-[Timer]
-OnCalendar=*-*-* *:00/2:00 UTC
-AccuracySec=1s
-
-[Install]
-WantedBy=timers.target

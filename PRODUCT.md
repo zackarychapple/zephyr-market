@@ -4,8 +4,8 @@ Show developers how a Zephyr deployment changes the prices that visitors see. Ea
 
 ## Platform
 
-Public web page and GitHub repository. Live Updates targets a new version every two minutes. Production targets promotion every ten minutes. Keep production history separate.
+Public web page and GitHub repository. Live Updates targets a new version every minute. Production targets promotion every ten minutes. Keep production history separate.
 
 ## Stack
 
-Pit Lane is a static page with a leaderboard and a release simulator. GitHub Actions builds the page and publishes it to Zephyr Cloud. A Vers timer can trigger the build every two minutes.
+Pit Lane is a static page with a leaderboard and a release simulator. GitHub Actions builds the page and publishes it to Zephyr Cloud. A short-lived Vers VM fetches the prices for ten one-minute laps in each scheduled run.

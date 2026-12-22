@@ -31,7 +31,7 @@
       </table>
       <div class="race-footer">
         <div id="channels" role="group" aria-label="Environment">
-          <a id="live" href="?track=live">Live Updates <span>2 min</span></a>
+          <a id="live" href="?track=live">Live Updates <span>1 min</span></a>
           <a id="production" href="?track=production">Production <span>10 min</span></a>
         </div>
         <a href="https://www.coingecko.com/">Data by CoinGecko ↗</a>
@@ -41,16 +41,17 @@
       <div class="wrap">
         <div class="explain">
           <div>
-            <h2 id="how-title">One build. <br>Two tracks.</h2>
+            <h2 id="how-title">Ten laps. <br>One release.</h2>
             <p>Pit Lane ranks six cryptocurrencies by the change in their USD price since the previous release in each environment.</p>
           </div>
           <dl>
-            <dt><span>02 min</span>Live Updates</dt>
-            <dd>A timer on Vers triggers GitHub Actions every two minutes. Each build saves the page and six CoinGecko prices together as one Zephyr version.</dd>
-            <dt><span>10 min</span>Production</dt>
-            <dd>Every ten minutes, GitHub Actions asks Zephyr to promote the latest live version. Production gets the same page and prices without a rebuild.</dd>
+            <dt><span>01 min</span>Inner loop · Live Updates</dt>
+            <dd>Each minute, a Vers VM fetches six USD prices from CoinGecko. GitHub Actions builds the page and publishes it to Zephyr. The live tag moves with each build.</dd>
+            <dt><span>10 min</span>Outer loop · Production</dt>
+            <dd>Every ten minutes, a separate GitHub Actions workflow asks Zephyr to promote the latest live version. Production gets the exact page and prices without a rebuild.</dd>
           </dl>
         </div>
+        <p class="timing">These are target intervals. GitHub can delay a run. The timestamp above shows when the build captured the prices.</p>
         <aside aria-label="Example price comparison">
           <div><h3>Example / SOL</h3><p>The same $90 price can show a loss or a gain. Each track compares it with its own previous price.</p></div>
           <div><h3>Live Updates</h3><strong>$100 → $90 <b class="down">−10%</b></strong></div>
@@ -63,7 +64,7 @@
     </section>
     <section class="wrap setup" id="zephyr" aria-labelledby="setup-title">
       <div class="row"><h2 id="setup-title">Inside Zephyr</h2><span class="label">Release simulator</span></div>
-      <p id="config">The planned setup for <code>zephyr-market</code> uses one tag and two environments.</p>
+      <p id="config">The setup for <code>zephyr-market</code> uses one tag and two environments.</p>
       <ol>
         <li>
           <span>Tag</span><h3>live-updates</h3>
@@ -91,7 +92,7 @@
         <p>In <strong>DevOps → Tags</strong>, create <code>live-updates</code>. Combine the Branch and CI Status conditions above with <strong>AND</strong>.</p>
         <p>In <strong>DevOps → Environments</strong>, set <code>live-updates</code> to follow that tag. Set <code>production</code> to a specific version.</p>
         <p>Store the Zephyr CI token as <code>ZE_CI_TOKEN</code> in GitHub Actions secrets. The live workflow publishes the build with <code>ze-cli deploy</code>.</p>
-        <p>The production workflow checks that the tag and Live Updates point to the same available version. It passes that version’s ID and snapshot ID to Zephyr, then checks the production version ID.</p>
+        <p>The production workflow checks that the tag and Live Updates point to the same available version. It passes that version’s ID and snapshot ID to Zephyr, then checks the production snapshot and URL.</p>
         <a href="https://docs.zephyr-cloud.io/features/tags-environments">Zephyr configuration guide ↗</a>
       </details>
     </section>
