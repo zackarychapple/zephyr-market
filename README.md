@@ -21,13 +21,21 @@ Open the two views below. Check the capture time and compare the ADA rows.
 
 [Inspect the six quotes](https://zackary-chapple-31400-zephyr-market-zephyr-market-8ac63ed0b-ze.zephyrcloud.app/snapshot.json) · [See the CI run](https://github.com/zackarychapple/zephyr-market/actions/runs/50933099252) · [See the promotion](https://github.com/zackarychapple/zephyr-market/actions/runs/50933213196)
 
-[![The replay shows five saved captures. The selected capture was at 00:15:19 UTC.](docs/replay.png)](https://zackary-chapple-31400-zephyr-market-zephyr-market-8ac63ed0b-ze.zephyrcloud.app/#how)
+## Follow a coin through ten minutes
 
-Select **Replay 10 min** to step through recorded prices. The green marker follows the selected capture. The white marker on the red track marks the previous production capture when it falls in the window. Each change uses the first available price in the window. Gaps stay visible.
+Select **Replay 10 min** and choose a coin. **Price Change** compares its price with the preceding live capture. **Lap Time** adds Vers execution, the Zephyr CLI and live verification. Select **Open version** to see the page exactly as Zephyr published it.
+
+[![Pit Lane shows the deployment stages and price change for a recorded lap.](docs/replay.png)](https://zackary-chapple-31422-zephyr-market-zephyr-market-282752d65-ze.zephyrcloud.app/#how)
+
+The inner track changes with each lap. Its segments show how much time each stage took. The outer track shows the most recent measured Production promotion at the start of the run.
 
 ### Read the lap times
 
-[Open the timing breakdown](https://zackary-chapple-31400-zephyr-market-zephyr-market-8ac63ed0b-ze.zephyrcloud.app/#timings) for the [preceding live build](https://github.com/zackarychapple/zephyr-market/actions/runs/50932586951). Vers took 1,003 ms to start. Its 947 ms execution included a 76 ms CoinGecko request. Zephyr reported 1,573 ms for deployment, including 1,147 ms for target updates. The runner verified the version in another 830 ms.
+[Open the ten-lap replay](https://zackary-chapple-31422-zephyr-market-zephyr-market-282752d65-ze.zephyrcloud.app/#how) · [Check the CI measurements](https://github.com/zackarychapple/zephyr-market/actions/runs/50933472272)
+
+The [timing breakdown](https://zackary-chapple-31422-zephyr-market-zephyr-market-282752d65-ze.zephyrcloud.app/#timings) shows where each release spent time. Across ten captures, the median Zephyr deployment took **1.422 seconds**. The median asset upload took 217 ms. The median target update took 1,049 ms.
+
+[Production reused an existing version](https://github.com/zackarychapple/zephyr-market/actions/runs/50934075522). The promotion request took 108 ms. Verification took another 2,375 ms, including the retry delay.
 
 The page shows the previous live build’s timings because Zephyr receives the page before its own deployment completes. Each GitHub Actions summary records the current run. [See what each timer measures](docs/operations.md#read-the-lap-times).
 
@@ -40,7 +48,9 @@ The page shows the previous live build’s timings because Zephyr receives the p
 
 [Replay the last ten minutes](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#how). [Inspect the Zephyr configuration](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#zephyr) and open either environment.
 
-GitHub starts each workflow on a ten-minute schedule. The live job targets ten captures, one minute apart, then deletes the VM. [GitHub can delay scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Refresh the page to see the latest build. Check the capture time above the leaderboard.
+GitHub starts each workflow on a ten-minute schedule. The live job targets ten captures, one minute apart, then deletes the VM. [GitHub can delay scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). The environment pages check for a newer version every 30 seconds. A version link always opens the saved release.
+
+The leaderboard shows each coin’s quote time in UTC. When CoinGecko repeats a quote, the page leaves that coin unranked and shows its recent trend. A fresh quote at the same price shows a zero change.
 
 ### What Zephyr controls
 

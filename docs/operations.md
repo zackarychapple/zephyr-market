@@ -36,7 +36,7 @@ Both workflows use `*/10 * * * *`. [GitHub schedules](https://docs.github.com/en
 - **Inner loop.** [Live Updates](../.github/workflows/live.yml) starts one [Vers VM](../scripts/vers.mjs) per run. The VM uses one vCPU, 256 MiB of memory and a Python image. Each scheduled run targets ten captures, 60 seconds apart. A manual run takes one, two or ten captures. Bootstrap always takes one.
 - **Outer loop.** [Production](../.github/workflows/production.yml) promotes the latest eligible live version. It skips the write when Production already serves that version.
 
-The VM receives a public CoinGecko request. GitHub Actions validates the response and reads both previous versions. The [build](../scripts/build.mjs) rejects missing quotes, nonpositive prices, quotes older than ten minutes and timestamps that move backward. Identical prices can produce a valid new build with zero change.
+The VM requests full-precision USD prices and update times from CoinGecko. GitHub Actions validates the response and reads both previous versions. The [build](../scripts/build.mjs) rejects missing quotes, nonpositive prices, quotes older than ten minutes and timestamps that move backward. If all timestamps repeat or any timestamp regresses, the job retries once after 20 seconds. It rejects any remaining regression. A repeated price with a newer quote time is a valid zero change.
 
 The [promotion check](../scripts/zephyr.mjs) stops if the tag and environment disagree, the live URL differs from the latest version, or Production has changed since capture. Wait for a fresh live build before you retry. A pending approval does not confirm a deployment.
 
@@ -53,8 +53,9 @@ Each Live Updates run writes one row per verified lap to its GitHub Actions summ
 | Measurement | Start and end |
 | --- | --- |
 | Vers startup | The runner sends the create request and receives confirmation that the VM is ready. This excludes image lookup and import. |
-| Vers execution | The runner sends the execution request and receives the result. This includes the Python process and CoinGecko request. |
+| Vers execution | The runner sends the execution request and receives the result. This includes Python and CoinGecko. The job sums both executions if it retries. |
 | CoinGecko | Python opens the HTTPS request and reads the response body inside the VM. |
+| Retry wait | The runner waits 20 seconds before a second request. This delay is separate from lap time. |
 | Assets and snapshot | Zephyr measures both uploads. They can overlap. |
 | Target updates | Zephyr sends the build metadata and waits for the deployment targets to update. |
 | Zephyr deploy | Zephyr starts a new build and reports the edge deployment. This includes uploads and target updates. |
@@ -63,8 +64,14 @@ Each Live Updates run writes one row per verified lap to its GitHub Actions summ
 
 Production reports its promotion request and verification separately. If Production already serves the live version, the workflow skips the request.
 
-The published page shows the previous live build’s times. The current build finishes publishing after its files are complete. GitHub caches only the last verified timing record for the next run. A missing cache entry or a different build ID leaves the timing section off the page. The workflow log retains the measurements.
+The published page shows the previous live build’s times. The current build finishes publishing after its files are complete. GitHub caches the last verified live timing record and the last verified production promotion separately. A missing cache entry or a different build ID leaves the timing section off the page. The workflow log retains the measurements.
 
 ## Replay prices
 
-Each build keeps the preceding ten minutes of live captures in `snapshot.json`. The replay compares each price with the first capture in that window. Each step selects a recorded capture. The time between captures can vary. The leaderboard uses the previous version in the selected environment as its baseline.
+The replay covers the ten minutes ending with the last completed live lap. Each step links to its Zephyr version. The page matches each timing record to its release by build ID. It skips releases without a complete set of timings. The timestamps show any gaps.
+
+**Price Change** compares the selected asset with the previous live capture. The leaderboard uses the previous version in the selected environment as its baseline.
+
+**Lap Time** adds Vers execution, the full Zephyr CLI time and live verification. It excludes VM startup, page generation, queue time and the wait between captures. The CLI overhead equals the full CLI time minus the deployment time. This keeps the four inner segments separate.
+
+The outer track shows the promotion request and verification from the latest successful production timing record available when the live run started. Its link opens the corresponding CI run. The verification time can include a retry delay.
