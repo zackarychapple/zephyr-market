@@ -145,9 +145,9 @@ if (lap && lap.build === snapshot.comparisons.live?.build) {
   byId('timings').hidden = false
   byId('timing-link').hidden = false
 }
+const dollars = amount => amount === null ? '—' : '$' + amount.toFixed(6)
 if (snapshot.versRuns?.length) {
   const table = byId('cost-rows')
-  const dollars = amount => amount === null ? '—' : '$' + amount.toFixed(6)
   for (const run of snapshot.versRuns) {
     const row = table.insertRow()
     const link = document.createElement('a')
@@ -295,6 +295,13 @@ function selectFrame(index) {
   byId('exec-detail').textContent = 'Vers includes ' + ms(timing.requestMs) + ' for CoinGecko. VM startup took ' +
     ms(timing.vmReadyMs) + ' once per run.' + (timing.retryWaitMs ? ' Lap time excludes the retry wait of ' + ms(timing.retryWaitMs) + '.' : '')
   byId('lap-time').textContent = ms(total)
+  const cost = frame.cost
+  byId('run-cost').textContent = dollars(cost?.total ?? null)
+  byId('lap-cost').textContent = dollars(cost?.perLap ?? null)
+  byId('run-cost-label').textContent = cost && !cost.complete ? 'Through lap ' + cost.laps : 'Run total'
+  byId('cost-scope').textContent = !cost ? 'No record for this run'
+    : !cost.complete ? 'Excludes traffic'
+    : cost.laps + (cost.laps === 1 ? ' lap' : ' laps') + (cost.traffic ? ' in this run' : ' · Excludes traffic')
   const delta = frame.changes[selected]
   byId('change-title').textContent = assets[selected][0] + ' PRICE CHANGE'
   byId('lap-delta').textContent = percentText(delta)

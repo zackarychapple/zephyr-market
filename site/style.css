@@ -81,6 +81,11 @@ td.bar:before {content:"";position:absolute;left:50%;top:0;bottom:0;border-left:
 .explain {display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:center;margin:36px 0 0}
 .circuit {margin:0}
 .circuit svg {display:block;width:100%;font-variant-numeric:tabular-nums}
+#replay-cost {display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:18px;background:var(--dark);border-left:5px solid var(--red);padding:12px 16px;margin-bottom:16px;color:white;font-weight:800}
+#replay-cost span {display:block;font-size:13px;color:var(--muted);font-weight:600}
+#replay-cost div+div {text-align:right}
+#replay-cost strong {font:700 clamp(16px,1.5vw,19px)/1.4 ui-monospace,Menlo,monospace}
+#run-cost {color:var(--green)}
 figcaption.row {font-size:16px}
 .playback {display:flex;align-items:center;gap:18px}
 #lap-coin {font-weight:800;font-variant-numeric:tabular-nums}
@@ -146,6 +151,11 @@ footer {border-top:1px solid var(--line);padding:24px 0 36px;flex-wrap:wrap}
   #channels a {padding:14px;font-size:14px}
   .bar {display:none}
   .trend {width:25%}
+}
+@media(max-width:500px) {
+  #replay-cost {grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px}
+  #replay-cost div:first-child {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  #replay-cost div:nth-child(2) {text-align:left}
 }
 @media(max-width:700px) {
   :root {font-size:16px}

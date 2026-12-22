@@ -19,6 +19,25 @@ export function estimateCost({ runtimeMs, networkBytes, laps }) {
   return { cpu, memory, disk, network, total, perLap: laps ? total / laps : null }
 }
 
+// A verified lap can reach the replay before the VM has shut down.
+export function costForLap(frame, runs) {
+  const { build, timing } = frame
+  if (timing?.build !== build || !/^\d+-\d+-[1-9]\d*$/.test(build)) return null
+  const [runId, attempt, lap] = build.split('-')
+  const run = runs.find(r => r.runId === runId && r.attempt === attempt)
+  if (run && run.laps >= Number(lap)) {
+    return { total: run.usd.total, perLap: run.usd.perLap, laps: run.laps,
+      complete: true, traffic: run.networkBytes !== null }
+  }
+  // Preserve a completed estimate if the run has rotated out of the five-row table.
+  if (frame.cost?.complete) return frame.cost
+  const runtimeMs = timing.vmElapsedMs
+  if (!Number.isSafeInteger(runtimeMs) || runtimeMs <= 0) return null
+  const laps = Number(lap)
+  const { total, perLap } = estimateCost({ runtimeMs, networkBytes: null, laps })
+  return { total, perLap, laps, complete: false, traffic: false }
+}
+
 export async function recentRuns(file) {
   try {
     const records = JSON.parse(await readFile(file, 'utf8'))

@@ -3,7 +3,24 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { estimateCost, recordCost, recentRuns } from '../scripts/cost.mjs'
+import { costForLap, estimateCost, recordCost, recentRuns } from '../scripts/cost.mjs'
+
+test('replay matches the run and attempt and replaces partial cost after deletion', () => {
+  const build = '912-2-2'
+  const frame = { build, timing: { build, vmElapsedMs: 65000 } }
+  const usage = { runtimeMs: 125000, networkBytes: 50000, laps: 3 }
+  const run = { ...usage, runId: '912', attempt: '2', usd: estimateCost(usage) }
+  const partial = costForLap(frame, [{ ...run, attempt: '1' }, { ...run, runId: '91' }])
+  assert.equal(partial.complete, false)
+  assert.equal(partial.traffic, false)
+  assert.equal(partial.total, estimateCost({runtimeMs:65000, networkBytes:null, laps:2}).total)
+  assert.equal(partial.perLap, partial.total / 2)
+  const final = costForLap({ ...frame, cost: partial }, [run])
+  assert.deepEqual(final, { total:run.usd.total, perLap:run.usd.perLap, laps:3, complete:true, traffic:true })
+  assert.deepEqual(costForLap({ ...frame, cost: final }, []), final)
+  assert.equal(costForLap({build, timing:{build}}, []), null)
+  assert.equal(costForLap({build, timing:{build:'912-1-2'}}, [run]), null)
+})
 
 test('one VM bills elapsed time once regardless of the number of laps', () => {
   const usage = { runtimeMs: 3600000, networkBytes: 1000000000, laps: 10 }

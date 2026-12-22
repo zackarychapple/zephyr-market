@@ -58,6 +58,8 @@ The estimate uses the time from the create request through deletion, including s
 
 The average divides the total by the number of verified live laps. A run with no verified laps has no average. Meter rounding, credits and discounts can change the invoice. The estimate covers only the Vers VM.
 
+The replay matches each lap to its workflow run and attempt. **Through lap** uses elapsed VM time up to verification. It excludes traffic and shutdown. Once a build receives the completed estimate, **Run total** shows the same full VM cost for all laps in that run.
+
 ## Read the lap times
 
 Each Live Updates run writes one row per verified lap to its GitHub Actions summary. All times use milliseconds.

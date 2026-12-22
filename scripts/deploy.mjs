@@ -39,6 +39,7 @@ if (process.env.MODE === 'live') {
   const checking = performance.now()
   await verify(versionUrl, build)
   lap.verifyMs = Math.round(performance.now() - checking)
+  lap.vmElapsedMs = Date.now() - Number(process.env.VERS_CREATED_MS)
   console.log('Verified ' + versionUrl)
   await writeFile(process.env.RUNNER_TEMP + '/last-lap.json', JSON.stringify(lap))
 } else {

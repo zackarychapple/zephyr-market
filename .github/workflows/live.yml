@@ -61,6 +61,7 @@ jobs:
           VERS_API_KEY: ${{ secrets.VERS_API_KEY }}
           VERS_COMPUTER: ${{ steps.vers.outputs.computer }}
           VERS_STARTUP_MS: ${{ steps.vers.outputs.startup }}
+          VERS_CREATED_MS: ${{ steps.vers.outputs.created }}
           ZE_CI_TOKEN: ${{ secrets.ZE_CI_TOKEN }}
           ZE_WAIT_FOR_DEPLOYMENTS: 'true'
           ZE_FAIL_BUILD: 'true'

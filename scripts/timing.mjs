@@ -49,7 +49,7 @@ export async function previousTiming(file, previousBuild) {
     const lap = JSON.parse(await readFile(file, 'utf8'))
     if (!/^\d+-\d+-\d+$/.test(lap.build) || lap.build !== previousBuild) return null
     const result = { build: lap.build }
-    for (const key of Object.keys(fields)) {
+    for (const key of [...Object.keys(fields), 'vmElapsedMs']) {
       const value = lap[key]
       result[key] = Number.isSafeInteger(value) && value >= 0 ? value : null
     }
