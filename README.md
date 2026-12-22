@@ -58,6 +58,8 @@ GitHub starts each workflow on a ten-minute schedule. The live job targets ten c
 
 The leaderboard shows each coin’s quote time in UTC. When CoinGecko repeats a quote, the page leaves that coin unranked and shows its recent trend. A fresh quote at the same price shows a zero change.
 
+**Trend** compares the first and last live captures available in the past ten minutes. The heading shows the actual time between them. Each dot marks a capture. Dashed lines span gaps over 90 seconds. All six charts use the same percentage scale. **Vs prev.** compares the current price with the previous version in the selected environment.
+
 ### What Zephyr controls
 
 1. The `live-updates` tag selects CI builds from `main`.

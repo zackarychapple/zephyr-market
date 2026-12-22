@@ -44,9 +44,12 @@ td:not(:nth-child(2)) {font-family:ui-monospace,Menlo,monospace;font-size:clamp(
 #refresh {margin-bottom:16px}
 #prices td {padding:9px 0}
 #prices small {font-size:13px;margin-top:1px}
-.trend {width:18%}
+.trend {width:20%;text-align:center}
+#trend-span {white-space:nowrap;text-transform:none;letter-spacing:0}
 .trend svg {display:block;width:100%}
-.history-line {width:85%;max-width:142px;text-align:center;font-size:12px}
+.history-line {width:82%;max-width:148px;margin:auto;font-size:14px;color:var(--muted)}
+.trend-key {display:flex;flex-wrap:wrap;gap:5px 22px;margin-top:12px;color:var(--muted);font-size:14px}
+#gap-key:before {content:"";display:inline-block;width:26px;border-top:2px dashed;vertical-align:middle;margin-right:8px}
 .bar {width:24%;position:relative}
 #prices .repeat {color:var(--muted)}
 #prices .bar.repeat {font-size:14px;text-align:center;font-family:inherit}
@@ -177,7 +180,10 @@ footer {border-top:1px solid var(--line);padding:24px 0 36px;flex-wrap:wrap}
   #vers-costs tr td,#vers-costs tr td:not(:first-child) {border:0;padding:0;text-align:left;font-size:16px}
   #vers-costs td:first-child {grid-column:1/-1}
   #vers-costs td:before {display:block;content:attr(data-label);text-transform:uppercase;font:700 12px/1.6 Arial,sans-serif;color:var(--muted)}
-  .trend {width:18%}
+  .trend {width:21%}
+  .trend-key {font-size:12px}
+  .trend line {vector-effect:non-scaling-stroke;stroke-width:1.5}
+  .trend line[stroke-dasharray] {stroke-dasharray:2 3}
   .history-line {width:100%;font-size:clamp(10px,2.7vw,13px)}
   #prices small {font-size:11px}
   #feed-status {margin:0 0 16px;font-size:14px}

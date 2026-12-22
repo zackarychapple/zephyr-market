@@ -27,11 +27,15 @@
       <table>
         <caption class="sr">Six cryptocurrencies ranked by percentage change since the previous version</caption>
         <thead><tr><th scope="col">Pos</th><th scope="col">Asset</th>
-          <th scope="col" class="trend">10 min trend</th>
-          <th class="bar" scope="col">Previous build</th>
-          <th scope="col">Change</th><th scope="col">USD · Quote UTC</th></tr></thead>
+          <th scope="col" class="trend">Trend <span id="trend-span"></span></th>
+          <th class="bar" scope="col">Move from previous build</th>
+          <th scope="col">Vs prev.</th><th scope="col">USD · Quote UTC</th></tr></thead>
         <tbody id="prices"></tbody>
       </table>
+      <div class="trend-key">
+        <span id="trend-window"></span>
+        <span id="gap-key" hidden>Over 90s between captures</span>
+      </div>
       <div class="race-footer">
         <div id="channels" role="group" aria-label="Environment">
           <a id="live" href="?track=live">Live Updates <span>1 min</span></a>

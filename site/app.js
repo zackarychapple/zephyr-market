@@ -49,34 +49,67 @@ const svg = (type, attrs) => {
   return node
 }
 
-function trend(id, usd) {
-  const end = Date.parse(snapshot.capturedAt)
-  const start = end - 600000
-  const points = (snapshot.history ?? []).filter(f => Date.parse(f.capturedAt) >= start)
-    .map(f => [Date.parse(f.capturedAt), f.prices[id]])
-  points.push([end, usd])
-  const values = points.map(point => point[1])
-  const low = Math.min(...values)
-  const high = Math.max(...values)
-  const graph = svg('svg', { viewBox: '0 0 148 32', role: 'img', 'aria-label': values.length + ' prices, low $' + low + ', high $' + high })
-  const coords = points.map(([t, v]) => [3 + (t - start) / 600000 * 142, high === low ? 16 : 28 - (v - low) / (high - low) * 24])
-  const color = usd > values[0] ? 'var(--green)' : usd < values[0] ? '#ff8269' : 'var(--muted)'
-  for (const [i, [x, y]] of coords.entries()) {
-    if (i && points[i][0] - points[i-1][0] <= 90000) {
-      graph.append(svg('line', { x1: coords[i-1][0], y1: coords[i-1][1], x2: x, y2: y, stroke: color, 'stroke-width': 2 }))
-    }
-    graph.append(svg('circle', { cx:x, cy:y, r:i === coords.length - 1 ? 3 : 1.8, fill:color }))
-  }
+// Use the same capture times and percentage scale for every asset.
+const trendEnd = Date.parse(snapshot.capturedAt)
+const captures = (snapshot.history ?? []).filter(frame => {
+  const time = Date.parse(frame.capturedAt)
+  return time >= trendEnd - 600000 && time < trendEnd
+})
+const times = [...captures.map(frame => Date.parse(frame.capturedAt)), trendEnd]
+const gaps = times.map((time, i) => i > 0 && time - times[i - 1] > 90000)
+const trends = Object.fromEntries(Object.keys(assets).map(id => {
+  const prices = [...captures.map(frame => frame.prices[id]), snapshot.quotes[id].usd]
+  return [id, prices.map(value => (value - prices[0]) / prices[0] * 100)]
+}))
+const changes = Object.values(trends).flat()
+const low = Math.min(...changes)
+const high = Math.max(...changes)
+const trendY = value => high === low ? 19 : 34 - (value - low) / (high - low) * 30
+const seconds = Math.round((trendEnd - times[0]) / 1000)
+if (seconds) {
+  byId('trend-span').textContent = [Math.floor(seconds / 60) + 'm', seconds % 60 + 's']
+    .filter(part => !part.startsWith('0')).join(' ')
+}
+byId('trend-window').textContent = captures.length
+  ? times.length + ' live captures · ' + clock(times[0]) + ' – ' + clock(trendEnd) + ' UTC'
+  : 'The trend needs two live captures in the last 10 minutes.'
+byId('gap-key').hidden = !gaps.includes(true)
+
+function trend(id) {
   const line = document.createElement('div')
   line.className = 'history-line'
-  line.append(graph)
-  if (points.length > 1) {
-    const delta = document.createElement('span')
-    delta.textContent = percentText((usd - values[0]) / values[0] * 100)
-    delta.style.color = color
-    delta.title = 'Change since ' + clock(points[0][0]) + ' UTC'
-    line.append(delta)
+  if (!captures.length) {
+    line.textContent = '—'
+    return line
   }
+  const series = trends[id]
+  const net = series.at(-1)
+  const coords = series.map((value, i) => [
+    4 + (times[i] - times[0]) / (trendEnd - times[0]) * 140, trendY(value),
+  ])
+  const [ticker, decimals] = assets[id]
+  const first = price(captures[0].prices[id], decimals)
+  const last = price(snapshot.quotes[id].usd, decimals)
+  const description = ticker + ' from $' + first + ' to $' + last + ' across ' + times.length + ' live captures'
+  const graph = svg('svg', { viewBox: '0 0 148 38', role: 'img', 'aria-label': description })
+  graph.append(svg('path', { d: 'M4 ' + trendY(0) + 'h140', stroke: '#656765' }))
+  for (let i = 1; i < coords.length; i++) {
+    const [x1, y1] = coords[i - 1]
+    const [x2, y2] = coords[i]
+    const segment = svg('line', { x1, y1, x2, y2, stroke:'currentColor', 'stroke-width':2, 'stroke-linecap':'round' })
+    if (gaps[i]) segment.setAttribute('stroke-dasharray', '4 5')
+    graph.append(segment)
+  }
+  for (const [i, [cx, cy]] of coords.entries()) {
+    const dot = svg('circle', { cx, cy, r: i === coords.length - 1 ? 3.5 : 2.2, fill: 'currentColor' })
+    const title = svg('title', {})
+    title.textContent = clock(times[i]) + ' UTC · $' + (i === captures.length ? last : price(captures[i].prices[id], decimals))
+    dot.append(title)
+    graph.append(dot)
+  }
+  line.style.color = net > 0 ? 'var(--green)' : net < 0 ? '#ff8269' : 'var(--muted)'
+  line.title = description
+  line.append(graph, percentText(net))
   return line
 }
 
@@ -89,7 +122,7 @@ const repeats = rows.filter(row => row.repeated).length
 if (repeats) {
   byId('feed-status').hidden = false
   byId('feed-status').textContent = repeats === rows.length
-    ? 'CoinGecko returned the same six quotes. The trend shows earlier prices.'
+    ? 'CoinGecko returned the same six quotes as the previous build.'
     : 'CoinGecko repeated ' + repeats + (repeats === 1 ? ' quote.' : ' quotes.') + ' Only updated quotes are ranked.'
 }
 const peak = Math.max(...rows.map(row => Math.abs(row.change?.percent ?? 0)))
@@ -101,7 +134,7 @@ rows.forEach(({ id, ticker, decimals, usd, change, repeated }, i) => {
   row.insertCell().textContent = ticker
   const graph = row.insertCell()
   graph.className = 'trend'
-  graph.append(trend(id, usd))
+  graph.append(trend(id))
   const bar = row.insertCell()
   bar.className = 'bar'
   bar.setAttribute('aria-hidden', 'true')
