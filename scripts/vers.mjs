@@ -26,7 +26,7 @@ async function complete(operation) {
   if (operation.status !== 'succeeded') {
     throw Error(`Vers operation ${operation.operation_id} ended with status ${operation.status}`)
   }
-  return operation.result
+  return operation.result ?? operation.resource
 }
 
 async function start() {
@@ -42,14 +42,14 @@ async function start() {
   if (!imageId) throw Error('Vers did not return an image ID.')
   const vm = await complete(await request('computers', 'POST', {
     // The VM expires even if GitHub cancels the job before the cleanup step.
-    keep_alive: true, remove_on_workload_exit: true,
+    keep_alive: false, remove_on_workload_exit: true,
     vm_config: {
-      oci_image_id: imageId, vcpu_count: 1, mem_size_mib: 512, fs_size_mib: 2048,
+      oci_image_id: imageId, vcpu_count: 1, mem_size_mib: 256, fs_size_mib: 2048,
       command: ['sleep', '900'], args: [],
       labels: { name: 'zephyr-market', run: process.env.GITHUB_RUN_ID },
     },
   }))
-  if (!vm.id) throw Error('Vers did not return a computer ID.')
+  if (!vm?.id) throw Error('Vers did not return a computer ID.')
   await appendFile(process.env.GITHUB_OUTPUT, 'computer=' + vm.id + '\n')
   console.log('Vers VM ready for CoinGecko requests.')
 }
