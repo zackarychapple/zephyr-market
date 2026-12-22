@@ -13,7 +13,10 @@ test('Pit Lane embeds one snapshot without a runtime market request', async () =
   assert.match(html, /live-updates/)
   assert.match(html, /Price replay/)
   assert.match(html, /Select a recorded capture/)
-  assert.match(html, /Zephyr timing breakdown/)
+  const timings = html.split('id="timings"')[1].split('</section>')[0]
+  assert.match(timings, /<h3>Zephyr timing breakdown<\/h3>/)
+  assert.doesNotMatch(timings, /<details|<summary/)
+  assert.match(timings, /id="verifyMs"/)
 })
 
 test('the previous version link comes from Zephyr, not the snapshot body', async () => {

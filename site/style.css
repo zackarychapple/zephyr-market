@@ -97,9 +97,11 @@ li p {font-weight:650}
 small {display:block;color:var(--muted);font-size:16px;font-weight:400;margin-top:3px}
 button {border:0;cursor:pointer}
 button:hover {background:#aa2617}
-details {padding-top:20px;border-top:1px solid var(--line)}
+.breakdown,details {padding-top:20px;border-top:1px solid var(--line)}
 summary {cursor:pointer;font-weight:700}
-details p {max-width:75ch;margin:16px 0;color:#dedfdf}
+.breakdown p,details p {max-width:75ch;margin:16px 0;color:#dedfdf}
+.breakdown h3 {font-size:20px;letter-spacing:-.02em}
+.breakdown p:last-child {margin-bottom:0}
 details a {color:var(--green)}
 footer {border-top:1px solid var(--line);padding:24px 0 36px;flex-wrap:wrap}
 @media(max-width:940px) {

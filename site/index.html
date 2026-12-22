@@ -48,8 +48,8 @@
         <div>CoinGecko<strong id="requestMs"></strong><small>Request inside the VM</small></div>
         <div>Zephyr deploy<strong id="deployMs"></strong><small>Includes target updates</small></div>
       </div>
-      <details>
-        <summary>Zephyr timing breakdown</summary>
+      <div class="breakdown">
+        <h3>Zephyr timing breakdown</h3>
         <div class="splits">
           <div>Assets<strong id="assetUploadMs"></strong></div>
           <div>Snapshot<strong id="snapshotUploadMs"></strong></div>
@@ -58,7 +58,7 @@
         </div>
         <p>Asset and snapshot uploads overlap. Full CLI time includes startup, deployment and shutdown.</p>
         <p>GitHub verified the version in <strong id="verifyMs"></strong> after the command finished.</p>
-      </details>
+      </div>
     </section>
     <section id="how" aria-labelledby="how-title">
       <div class="wrap">
