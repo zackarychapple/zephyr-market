@@ -11,15 +11,15 @@
   <header class="wrap">
     <a href="#leaderboard" class="brand"><svg aria-hidden="true" viewBox="0 0 48 30"><path fill="currentColor" d="M13 2H48L41 8H6ZM9 12H44L37 18H2ZM7 22H42L35 28H0Z"/></svg>Zephyr / Timing</a>
     <nav aria-label="Page">
-      <a href="#how">How it works</a>
+      <a href="#timings" id="timing-link" hidden>Lap times</a>
       <a href="#zephyr">Inside Zephyr</a>
     </nav>
   </header>
   <main>
     <section class="wrap race" id="leaderboard" aria-labelledby="title">
-      <div class="row"><h1 id="title">Photo finish</h1><strong id="build"></strong></div>
+      <div class="row"><h1 id="title">Photo finish</h1><a href="#how" id="replay">▶ Replay 10 min</a></div>
       <div class="row caption">
-        <p id="baseline" aria-live="polite"></p>
+        <p><span id="baseline"></span> <a id="previous" hidden>Previous version ↗</a></p>
         <time id="captured"></time>
       </div>
       <table>
@@ -37,15 +37,38 @@
         <a href="https://www.coingecko.com/">Data by CoinGecko ↗</a>
       </div>
     </section>
+    <section class="wrap" id="timings" aria-labelledby="timing-title" hidden>
+      <div class="row">
+        <h2 id="timing-title">Last live lap</h2>
+        <a id="timing-run"></a>
+      </div>
+      <div class="splits">
+        <div>Vers startup<strong id="vmReadyMs"></strong><small>Once per VM</small></div>
+        <div>Vers execution<strong id="execMs"></strong><small>Includes the request</small></div>
+        <div>CoinGecko<strong id="requestMs"></strong><small>Request inside the VM</small></div>
+        <div>Zephyr deploy<strong id="deployMs"></strong><small>Includes target updates</small></div>
+      </div>
+      <details>
+        <summary>Zephyr timing breakdown</summary>
+        <div class="splits">
+          <div>Assets<strong id="assetUploadMs"></strong></div>
+          <div>Snapshot<strong id="snapshotUploadMs"></strong></div>
+          <div>Target updates<strong id="targetUpdateMs"></strong></div>
+          <div>Full CLI<strong id="cliMs"></strong></div>
+        </div>
+        <p>Asset and snapshot uploads overlap. Full CLI time includes startup, deployment and shutdown.</p>
+        <p>GitHub verified the version in <strong id="verifyMs"></strong> after the command finished.</p>
+      </details>
+    </section>
     <section id="how" aria-labelledby="how-title">
       <div class="wrap">
-        <h2 id="how-title">Ten laps. One release.</h2>
-        <p class="intro">Pit Lane ranks six cryptocurrencies by price change. Each live build saves the prices and their changes since each environment’s previous version.</p>
+        <h2 id="how-title">Price replay</h2>
+        <p id="window"></p>
         <div class="explain">
           <figure class="circuit">
             <svg viewBox="0 0 560 280" role="img" aria-labelledby="track-title track-desc">
-              <title id="track-title">Ten live builds for one production lap</title>
-              <desc id="track-desc">The dark inner loop represents a one-minute build. The red outer loop represents the ten-minute production schedule.</desc>
+              <title id="track-title">Live captures and the production baseline</title>
+              <desc id="track-desc">Each dot on the inner track is a live capture. The outer track marks the previous production capture when it falls in this window.</desc>
               <defs>
                 <pattern id="finish" width="12" height="12" patternUnits="userSpaceOnUse">
                   <rect width="12" height="12" fill="white"/>
@@ -64,65 +87,57 @@
               </g>
               <path fill="url(#finish)" d="M268 5h24v81h-24z"/>
               <g text-anchor="middle" fill="#171819" font-weight="900">
-                <text x="280" y="122" font-size="20" letter-spacing="2" id="lap-status">LIVE BUILDS</text>
-                <text x="280" y="161" font-size="38" id="lap-count">00 / 10</text>
+                <text x="280" y="122" font-size="20" letter-spacing="2" id="lap-status">CAPTURE · UTC</text>
+                <text x="280" y="161" font-size="38" id="lap-count"></text>
               </g>
-              <g stroke="#171819" stroke-width="3">
-                <circle id="prod-car" cx="280" cy="24" r="11" fill="white"/>
-                <circle id="live-car" cx="280" cy="66" r="11" fill="#bcf85a"/>
-              </g>
+              <g id="dots" fill="white"></g>
+              <circle id="prod-car" r="10" stroke="#171819" stroke-width="3" fill="white" visibility="hidden"/>
+              <circle id="live-car" r="11" stroke="#171819" stroke-width="3" fill="#bcf85a"/>
             </svg>
             <figcaption>
-              <button id="drive" type="button">Run 10 laps</button>
-              <span id="race-status" role="status">Simulation · 1.5 seconds per minute</span>
+              <span>Live Updates · 1 min</span>
+              <span>Production · 10 min</span>
             </figcaption>
+            <div class="playback">
+              <button id="drive" type="button">Play</button>
+              <input type="range" min="0" value="0" id="seek" aria-label="Select a recorded capture">
+            </div>
+            <div class="row"><span id="race-status" role="status"></span><a id="open-frame"></a></div>
           </figure>
-          <dl>
-            <dt><span>01 min</span>Inner loop · Live Updates</dt>
-            <dd>GitHub Actions starts a Vers VM. Once a minute, the VM fetches six USD prices from CoinGecko. GitHub builds the page and publishes it to Zephyr. The live tag follows each build.</dd>
-            <dt><span>10 min</span>Outer loop · Production</dt>
-            <dd>A separate workflow runs on a ten-minute schedule. At the finish line, Zephyr promotes the latest live version to Production. Production reuses the page and its prices without a rebuild.</dd>
-            <dd class="timing">GitHub can delay a run. Check the timestamp above for the actual capture time.</dd>
-          </dl>
+          <div>
+            <table class="replay-table">
+              <caption id="change-base"></caption>
+              <thead><tr><th scope="col">Asset</th><th scope="col">Price (USD)</th><th scope="col">Change</th></tr></thead>
+              <tbody id="moves"></tbody>
+            </table>
+          </div>
         </div>
-        <aside aria-label="Example price comparison">
-          <div><h3>Example / SOL</h3><p>The same $90 price can show a loss or a gain. Each track compares it with its own previous price.</p></div>
-          <div><h3>Live Updates</h3><strong>$100 → $90 <b class="down">−10%</b></strong></div>
-          <div><h3>Production</h3><strong>$80 → $90 <b class="up">+12.5%</b></strong></div>
-        </aside>
-        <p class="proof">Open an older version and you’ll see the prices it captured, even after the market moves.
-          <a id="previous" hidden>View previous version ↗</a>
-        </p>
       </div>
     </section>
     <section class="wrap setup" id="zephyr" aria-labelledby="setup-title">
-      <div class="row"><h2 id="setup-title">Inside Zephyr</h2><span class="label">Release simulator</span></div>
-      <p id="config">The setup for <code>zephyr-market</code> uses one tag and two environments.</p>
+      <div class="row"><h2 id="setup-title">Inside Zephyr</h2><a class="label" id="run" hidden>View this build ↗</a></div>
+      <p>GitHub Actions starts a Vers VM to fetch six prices from CoinGecko. Each build stores the prices and page together in Zephyr.</p>
       <ol>
         <li>
           <span>Tag</span><h3>live-updates</h3>
-          <p>Select the newest build that matches both rules.<small>Branch = <code>main</code> &nbsp; AND &nbsp; CI Status = <code>true</code></small></p>
-          <strong id="tag-version">#418</strong>
+          <p>Select CI builds from <code>main</code>.</p>
+          <a href="https://github.com/zackarychapple/zephyr-market/actions/workflows/live.yml">Builds ↗</a>
         </li>
         <li>
-          <span>Environment</span><h3>live-updates</h3>
-          <p>Follow the <code>live-updates</code> tag.<small>Each matching build moves this environment.</small></p>
-          <strong id="live-version">#418</strong>
+          <span>Inner loop</span><h3>Live Updates</h3>
+          <p>Follow the tag as GitHub publishes each one-minute capture.</p>
+          <a id="live-target" hidden>Open ↗</a>
         </li>
         <li>
-          <span>Environment</span><h3>production</h3>
-          <p>Point to a specific version.<small>Production keeps that version until the workflow promotes another one.</small></p>
-          <strong id="prod-version">#414</strong>
+          <span>Outer loop</span><h3>Production</h3>
+          <p>Every ten minutes, promote the latest eligible version without rebuilding it.</p>
+          <a id="prod-target" hidden>Open ↗</a>
         </li>
       </ol>
-      <div class="controls">
-        <button type="button" id="advance">Promote #418</button>
-        <p id="result" role="status">Try a promotion. This simulation changes only the diagram.</p>
-      </div>
       <details>
         <summary>How to configure Zephyr</summary>
         <p>Open the <code>zephyr-market</code> application in the <code>zephyr-market</code> project under <code>zackarychapple</code>.</p>
-        <p>In <strong>DevOps → Tags</strong>, create <code>live-updates</code>. Combine the Branch and CI Status conditions above with <strong>AND</strong>.</p>
+        <p>In <strong>DevOps → Tags</strong>, create <code>live-updates</code>. Set Branch to <code>main</code> and CI Status to <code>true</code>. Join the conditions with <strong>AND</strong>.</p>
         <p>In <strong>DevOps → Environments</strong>, set <code>live-updates</code> to follow that tag. Set <code>production</code> to a specific version.</p>
         <p>Store the Zephyr CI token as <code>ZE_CI_TOKEN</code> in GitHub Actions secrets. The live workflow publishes the build with <code>ze-cli deploy</code>.</p>
         <p>The production workflow checks that the tag and Live Updates point to the same available version. It passes that version’s ID and snapshot ID to Zephyr, then checks the production snapshot and URL.</p>

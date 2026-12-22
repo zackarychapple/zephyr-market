@@ -11,9 +11,9 @@ test('Pit Lane embeds one snapshot without a runtime market request', async () =
   assert.doesNotMatch(html, /<b>unexpected|api\.coingecko\.com|<!-- snapshot -->|\/\* (styles|behavior) \*\//)
   assert.match(html, /Inside Zephyr/)
   assert.match(html, /live-updates/)
-  assert.match(html, /01 min<\/span>Inner loop · Live Updates/)
-  assert.match(html, /10 min<\/span>Outer loop · Production/)
-  assert.match(html, /Run 10 laps/)
+  assert.match(html, /Price replay/)
+  assert.match(html, /Select a recorded capture/)
+  assert.match(html, /Zephyr timing breakdown/)
 })
 
 test('the previous version link comes from Zephyr, not the snapshot body', async () => {

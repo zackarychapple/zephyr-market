@@ -8,4 +8,4 @@ Public web page and GitHub repository. Live Updates targets a new version every 
 
 ## Stack
 
-Pit Lane is a static page with a leaderboard and a release simulator. GitHub Actions builds the page and publishes it to Zephyr Cloud. A short-lived Vers VM fetches the prices for ten one-minute laps in each scheduled run.
+Pit Lane is a static page with a leaderboard and a replay of the last ten minutes of recorded prices. GitHub Actions builds the page and publishes it to Zephyr Cloud. A short-lived Vers VM fetches the prices for ten one-minute laps in each scheduled run.

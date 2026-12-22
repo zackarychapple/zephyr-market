@@ -1,3 +1,4 @@
+import { history } from './history.mjs'
 import { previousTiming } from './timing.mjs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { json, priceURL, snapshot } from './market.mjs'
@@ -19,10 +20,14 @@ const build = process.env.GITHUB_RUN_ID
   ? [process.env.GITHUB_RUN_ID, process.env.GITHUB_RUN_ATTEMPT, process.env.LAP].join('-')
   : 'local'
 const data = { ...snapshot(build, quotes, previous), origins }
-if (mode === 'live') data.lastLap = await previousTiming(process.env.RUNNER_TEMP + '/last-lap.json', previous.live.build)
+if (mode === 'live') {
+  data.history = await history(previous.live, data.capturedAt)
+  data.lastLap = await previousTiming(process.env.RUNNER_TEMP + '/last-lap.json', previous.live.build)
+}
 if (mode !== 'local') data.source = 'CoinGecko via Vers'
 for (const [name, prior] of Object.entries(previous)) {
-  if (prior) data.comparisons[name].url = prior.url
+  data.comparisons[name].url = prior.url
+  data.comparisons[name].capturedAt = prior.capturedAt
 }
 await mkdir('dist', { recursive: true })
 await writeFile('dist/index.html', await render(data))

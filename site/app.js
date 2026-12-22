@@ -15,21 +15,29 @@ if (comparison?.url) {
   byId('previous').href = previous.href
   byId('previous').hidden = false
 }
-const local = snapshot.build === 'local'
 const label = track === 'live' ? 'Live Updates' : 'Production'
-
+const clock = date => new Date(date).toISOString().slice(11, 19)
+const runURL = build => 'https://github.com/zackarychapple/zephyr-market/actions/runs/' + build.split('-')[0]
 if (snapshot.origins) {
-  byId('config').textContent = 'The zephyr-market app uses one tag and two environments.'
   for (const name of tracks) byId(name).href = snapshot.origins[name]
+  for (const [id, url] of [['live-target', snapshot.origins.live], ['prod-target', snapshot.origins.production], ['run', runURL(snapshot.build)]]) {
+    byId(id).href = url
+    byId(id).hidden = false
+  }
 }
 byId(track).setAttribute('aria-current', 'page')
-byId('build').textContent = local ? 'Local preview' : 'Build ' + snapshot.build
 byId('baseline').textContent = comparison
-  ? label + ' / Change since build ' + comparison.build
-  : label + ' / First snapshot. The next release will show price changes.'
+  ? label + ' · Change since ' + clock(comparison.capturedAt) + ' UTC'
+  : label + ' · First snapshot'
 const timestamp = byId('captured')
 timestamp.dateTime = snapshot.capturedAt
-timestamp.textContent = new Date(snapshot.capturedAt).toUTCString()
+timestamp.textContent = new Date(snapshot.capturedAt).toUTCString().slice(5, 25) + ' UTC'
+
+function percentText(value) {
+  const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+  const percent = Math.abs(value)
+  return sign + (percent && percent < 0.001 ? '<0.001' : percent.toFixed(3)) + '%'
+}
 
 function price(amount, decimals) {
   return amount.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
@@ -54,9 +62,7 @@ rows.forEach(({ ticker, decimals, usd, change }, i) => {
   if (change) {
     const value = change.percent
     const direction = value > 0 ? 'up' : value < 0 ? 'down' : ''
-    const sign = value > 0 ? '+' : value < 0 ? '−' : ''
-    const percent = Math.abs(value)
-    move.textContent = sign + (percent && percent < 0.001 ? '<0.001' : percent.toFixed(3)) + '%'
+    move.textContent = percentText(value)
     move.title = 'Previous price $' + price(change.previousUSD, decimals)
     if (direction) {
       bar.classList.add(direction)
@@ -69,69 +75,107 @@ rows.forEach(({ ticker, decimals, usd, change }, i) => {
   row.insertCell().textContent = price(usd, decimals)
 })
 
-// Keep the example independent of the real version and its prices.
-const steps = [
-  [418, 414, 'Promote #418', 'Try a promotion. This simulation changes only the diagram.'],
-  [418, 418, 'Build #419', 'Both environments now serve #418. Zephyr reused the existing build.'],
-  [419, 418, 'Reset example', 'The tag and Live Updates moved to #419. Production still serves #418.'],
-]
-let step = 0
-byId('advance').addEventListener('click', () => {
-  step = (step + 1) % steps.length
-  const [live, production, action, result] = steps[step]
-  byId('tag-version').textContent = '#' + live
-  byId('live-version').textContent = '#' + live
-  byId('prod-version').textContent = '#' + production
-  byId('prod-version').classList.toggle('up', live === production)
-  byId('advance').textContent = action
-  byId('result').textContent = result
-})
-// This accelerated illustration never triggers a deployment or reads market data.
-const drive = byId('drive')
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-const lapTime = 1500
-const paths = ['inner', 'outer'].map(id => {
-  const path = byId(id)
-  const car = byId(id === 'inner' ? 'live-car' : 'prod-car')
-  const length = path.getTotalLength()
-  return fraction => {
-    const point = path.getPointAtLength(length * fraction)
-    car.setAttribute('cx', point.x)
-    car.setAttribute('cy', point.y)
+const lap = snapshot.lastLap
+if (lap && lap.build === snapshot.comparisons.live?.build) {
+  const run = byId('timing-run')
+  run.href = runURL(lap.build)
+  run.textContent = clock(snapshot.comparisons.live.capturedAt) + ' UTC · CI log ↗'
+  for (const id of ['vmReadyMs', 'execMs', 'requestMs', 'deployMs', 'assetUploadMs',
+    'snapshotUploadMs', 'targetUpdateMs', 'cliMs', 'verifyMs']) {
+    byId(id).textContent = Number.isFinite(lap[id]) ? lap[id].toLocaleString('en-US') + ' ms' : 'Unavailable'
   }
-})
-let elapsed = 0
-let started
-let animation
-function drawLaps(time) {
-  elapsed = Math.min(time - started, lapTime * 10)
-  const laps = elapsed / lapTime
-  const count = Math.floor(laps)
-  const progress = reducedMotion.matches ? count : laps
-  paths[0](progress % 1)
-  paths[1](progress / 10)
-  byId('lap-count').textContent = String(count).padStart(2, '0') + ' / 10'
-  if (count < 10) {
-    animation = requestAnimationFrame(drawLaps)
-  } else {
-    animation = undefined
-    elapsed = 0
-    drive.textContent = 'Replay laps'
-    byId('lap-status').textContent = 'PROMOTED'
-    byId('race-status').textContent = 'Production now serves live build 10.'
-  }
+  byId('timings').hidden = false
+  byId('timing-link').hidden = false
 }
-drive.addEventListener('click', () => {
-  if (animation !== undefined) {
-    cancelAnimationFrame(animation)
-    animation = undefined
-    drive.textContent = 'Resume'
-    byId('race-status').textContent = 'Simulation paused.'
-    return
+const frames = [...(snapshot.history ?? []), {
+  capturedAt: snapshot.capturedAt,
+  prices: Object.fromEntries(Object.keys(assets).map(id => [id, snapshot.quotes[id].usd])),
+}]
+const end = Date.parse(snapshot.capturedAt)
+const start = end - 600000
+const first = frames[0]
+const last = frames.length - 1
+const seek = byId('seek')
+const drive = byId('drive')
+const openFrame = byId('open-frame')
+const frameTime = frame => Date.parse(frame.capturedAt)
+const gaps = frames.slice(1).filter((frame, i) => frameTime(frame) - frameTime(frames[i]) > 90000)
+byId('window').textContent = clock(start) + ' – ' + clock(end) + ' UTC · ' + frames.length +
+  (last ? ' live captures' : ' live capture') + (gaps.length ? ' · Gaps over 90 seconds' : '')
+byId('change-base').textContent = last ? 'Change since ' + clock(first.capturedAt) + ' UTC' : 'First capture in this window'
+seek.max = last
+seek.disabled = drive.disabled = !last
+if (!last) byId('replay').textContent = 'View capture'
+
+function place(marker, loop, time) {
+  const path = byId(loop)
+  const position = (time - start) / (end - start)
+  const point = path.getPointAtLength(position * path.getTotalLength())
+  marker.setAttribute('cx', point.x)
+  marker.setAttribute('cy', point.y)
+}
+for (const frame of frames) {
+  const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+  dot.setAttribute('r', '6')
+  place(dot, 'inner', frameTime(frame))
+  byId('dots').append(dot)
+}
+const prodTime = Date.parse(snapshot.comparisons.production?.capturedAt)
+if (prodTime >= start && prodTime <= end) {
+  place(byId('prod-car'), 'outer', prodTime)
+  byId('prod-car').setAttribute('visibility', 'visible')
+}
+
+const cells = Object.entries(assets).map(([id, [ticker, decimals]]) => {
+  const row = byId('moves').insertRow()
+  row.insertCell().textContent = ticker
+  const usd = row.insertCell()
+  const change = row.insertCell()
+  return (frame, index) => {
+    const value = frame.prices[id]
+    const base = first.prices[id]
+    usd.textContent = price(value, decimals)
+    change.textContent = index ? percentText((value - base) / base * 100) : '—'
+    change.className = value > base ? 'up' : value < base ? 'down' : ''
   }
-  drive.textContent = 'Pause'
-  byId('race-status').textContent = 'Simulation · 1.5 seconds per minute'
-  byId('lap-status').textContent = 'LIVE BUILDS'
-  started = performance.now() - elapsed
-  drawLaps(performance.now())
 })
+let timer
+function selectFrame(index) {
+  const frame = frames[index]
+  seek.value = index
+  const time = clock(frame.capturedAt)
+  byId('lap-count').textContent = time
+  const gap = index && Math.round((frameTime(frame) - frameTime(frames[index - 1])) / 1000)
+  const status = 'Capture ' + (index + 1) + ' of ' + frames.length + (gap > 90 ? ' · ' + gap + 's gap' : '')
+  byId('race-status').textContent = status
+  seek.setAttribute('aria-valuetext', status + ' at ' + time + ' UTC')
+  openFrame.href = frame.url ? frame.url + '/?track=live' : '#leaderboard'
+  openFrame.textContent = frame.url ? 'Open version ↗' : 'Latest prices ↑'
+  place(byId('live-car'), 'inner', frameTime(frame))
+  for (const update of cells) update(frame, index)
+}
+function pause() {
+  clearInterval(timer)
+  timer = undefined
+  drive.textContent = Number(seek.value) === last ? 'Replay' : 'Play'
+}
+function play() {
+  if (!last) return
+  pause()
+  if (Number(seek.value) === last) selectFrame(0)
+  drive.textContent = 'Pause'
+  timer = setInterval(() => {
+    selectFrame(Number(seek.value) + 1)
+    if (Number(seek.value) === last) pause()
+  }, 1800)
+}
+seek.addEventListener('input', () => {
+  pause()
+  selectFrame(Number(seek.value))
+})
+drive.addEventListener('click', () => timer ? pause() : play())
+byId('replay').addEventListener('click', () => {
+  selectFrame(0)
+  play()
+})
+selectFrame(last)

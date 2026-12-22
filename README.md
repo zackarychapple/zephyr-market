@@ -1,6 +1,6 @@
 # Pit Lane · Zephyr Market
 
-**[Live Updates ↗](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app) &nbsp; / &nbsp; [Production ↗](https://production-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app) &nbsp; / &nbsp; [Run ten laps ↗](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#how) &nbsp; / &nbsp; [Inside Zephyr ↗](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#zephyr)**
+**[Live Updates ↗](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app) &nbsp; / &nbsp; [Production ↗](https://production-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app) &nbsp; / &nbsp; [Replay prices ↗](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#how) &nbsp; / &nbsp; [Inside Zephyr ↗](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#zephyr)**
 
 [![Live Updates](https://github.com/zackarychapple/zephyr-market/actions/workflows/live.yml/badge.svg)](https://github.com/zackarychapple/zephyr-market/actions/workflows/live.yml)
 [![Production](https://github.com/zackarychapple/zephyr-market/actions/workflows/production.yml/badge.svg)](https://github.com/zackarychapple/zephyr-market/actions/workflows/production.yml)
@@ -30,7 +30,7 @@ The page includes all six prices and both comparisons. Open an old version and y
 | **Inner loop** · [Live Updates](.github/workflows/live.yml) | 1 minute | A Vers VM fetches six USD quotes. GitHub Actions validates the data, builds the page and publishes a new Zephyr version. |
 | **Outer loop** · [Production](.github/workflows/production.yml) | 10 minutes | A separate workflow promotes the latest eligible live version. Production reuses its HTML and prices without another build. |
 
-[Race the two loops](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#how) in 15 seconds. [Try a promotion](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#zephyr) to see which version each environment serves. Both simulations run in your browser.
+[Replay the last ten minutes](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#how). [Inspect the Zephyr configuration](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#zephyr) and open either environment.
 
 GitHub starts each workflow on a ten-minute schedule. The live job targets ten captures, one minute apart, then deletes the VM. [GitHub can delay scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Refresh the page to see the latest build. Check the capture time above the leaderboard.
 
