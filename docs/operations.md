@@ -25,7 +25,7 @@ Open the application in Zephyr. Use **DevOps → Tags** and **DevOps → Environ
 Use the bootstrap version as the first production baseline for a new app. Keep the existing production baseline when you reconnect an app.
 
 1. Set `MARKET_MODE` to `live`. This enables scheduled builds.
-2. Run **Live Updates** from `main`. Select the second lap option to check two consecutive builds.
+2. Run **Live Updates** from `main`. Select two captures to check consecutive builds. Select ten for a full run.
 3. Inspect `snapshot.json` at each version URL. Check the previous builds and URLs under `comparisons.live` and `comparisons.production`.
 4. Enable **Production**. Run it once. Check that the production snapshot and immutable URL match the promoted build.
 
@@ -33,7 +33,7 @@ Use the bootstrap version as the first production baseline for a new app. Keep t
 
 Both workflows use `*/10 * * * *`. [GitHub schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) have a five-minute minimum. GitHub can delay or drop scheduled jobs. In public repositories, GitHub can disable schedules after 60 days without activity.
 
-- **Inner loop.** [Live Updates](../.github/workflows/live.yml) starts one [Vers VM](../scripts/vers.mjs) per run. The VM uses one vCPU, 256 MiB of memory and a Python image. Each scheduled run targets ten captures, 60 seconds apart. A manual run takes one or two captures.
+- **Inner loop.** [Live Updates](../.github/workflows/live.yml) starts one [Vers VM](../scripts/vers.mjs) per run. The VM uses one vCPU, 256 MiB of memory and a Python image. Each scheduled run targets ten captures, 60 seconds apart. A manual run takes one, two or ten captures. Bootstrap always takes one.
 - **Outer loop.** [Production](../.github/workflows/production.yml) promotes the latest eligible live version. It skips the write when Production already serves that version.
 
 The VM receives a public CoinGecko request. GitHub Actions validates the response and reads both previous versions. The [build](../scripts/build.mjs) rejects missing quotes, nonpositive prices, quotes older than ten minutes and timestamps that move backward. Identical prices can produce a valid new build with zero change.
