@@ -1,3 +1,4 @@
+import { allocation, recordCost } from './cost.mjs'
 import { randomUUID } from 'node:crypto'
 import { appendFile, readFile, writeFile } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -26,7 +27,7 @@ async function complete(operation) {
   if (operation.status !== 'succeeded') {
     throw Error(`Vers operation ${operation.operation_id} ended with status ${operation.status}`)
   }
-  return operation.result ?? operation.resource
+  return operation
 }
 
 async function start() {
@@ -37,22 +38,26 @@ async function start() {
     const image = await complete(await request('images', 'POST', {
       name: imageName, source: { type: 'public_registry', image_ref: 'docker.io/library/python:3.12-slim' },
     }))
-    imageId = image.id
+    imageId = (image.result ?? image.resource)?.id
   }
   if (!imageId) throw Error('Vers did not return an image ID.')
   const started = performance.now()
-  const vm = await complete(await request('computers?wait_ms=15000', 'POST', {
+  const sentAt = Date.now()
+  const creation = await complete(await request('computers?wait_ms=15000', 'POST', {
     // The VM expires even if GitHub cancels the job before the cleanup step.
     keep_alive: false, remove_on_workload_exit: true,
     vm_config: {
-      oci_image_id: imageId, vcpu_count: 1, mem_size_mib: 256, fs_size_mib: 2048,
+      oci_image_id: imageId, ...allocation,
       command: ['sleep', '900'], args: [],
       labels: { name: 'zephyr-market', run: process.env.GITHUB_RUN_ID },
     },
   }))
   const vmReadyMs = Math.round(performance.now() - started)
+  const vm = creation.result ?? creation.resource
   if (!vm?.id) throw Error('Vers did not return a computer ID.')
-  await appendFile(process.env.GITHUB_OUTPUT, 'computer=' + vm.id + '\n')
+  const createdAt = Date.parse(creation.created_at)
+  await appendFile(process.env.GITHUB_OUTPUT, 'computer=' + vm.id + '\n' +
+    'created=' + (Number.isFinite(createdAt) ? createdAt : sentAt) + '\n')
   await appendFile(process.env.GITHUB_OUTPUT, 'startup=' + vmReadyMs + '\n')
   console.log('Vers VM ready in ' + vmReadyMs + ' ms.')
 }
@@ -83,6 +88,22 @@ async function capture(path) {
   return { quotes, requestMs, execMs }
 }
 
+async function traffic(path) {
+  // Sample both directions on non-loopback interfaces immediately before deletion.
+  const program = [
+    'rows = open("/proc/net/dev").read().splitlines()[2:]',
+    'stats = [row.split(":", 1) for row in rows]',
+    'counters = [values.split() for name, values in stats if name.strip() != "lo"]',
+    'if counters: print(sum(int(row[0]) + int(row[8]) for row in counters))',
+  ].join('\n')
+  const result = await request(path + '/exec', 'POST', {
+    command: ['python3', '-c', program], timeout_secs: 5,
+  })
+  const bytes = Number(result.stdout)
+  if (result.exit_code !== 0 || !result.stdout?.trim() || !Number.isSafeInteger(bytes) || bytes < 0) return null
+  return bytes
+}
+
 const [, , task, file] = process.argv
 const id = process.env.VERS_COMPUTER
 if (task === 'start') {
@@ -106,8 +127,16 @@ if (task === 'start') {
   }
   await writeFile(file, JSON.stringify(result))
 } else if (task === 'delete') {
-  await complete(await request('computers/' + id, 'DELETE'))
+  const path = 'computers/' + id
+  const networkBytes = await traffic(path).catch(() => null)
+  const deletion = await complete(await request(path, 'DELETE'))
   console.log('Vers confirmed VM deletion.')
+  const completed = Date.parse(deletion.completed_at)
+  const end = Number.isFinite(completed) ? completed : Date.now()
+  await recordCost({
+    runtimeMs: end - Number(process.env.VERS_CREATED_MS),
+    finishedAt: new Date(end).toISOString(), networkBytes,
+  })
 } else {
   throw Error('Unknown Vers operation.')
 }

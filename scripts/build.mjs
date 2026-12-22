@@ -1,3 +1,4 @@
+import { recentRuns } from './cost.mjs'
 import { timedHistory } from './history.mjs'
 import { previousTiming, promotionTiming } from './timing.mjs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -17,6 +18,7 @@ const data = { ...snapshot(build, quotes, previous), origins }
 if (mode === 'live') {
   data.lastLap = await previousTiming(process.env.RUNNER_TEMP + '/last-lap.json', previous.live.build)
   data.history = await timedHistory(previous.live, data.lastLap)
+  data.versRuns = await recentRuns(process.env.RUNNER_TEMP + '/vers-costs.json')
   data.promotion = await promotionTiming(process.env.RUNNER_TEMP + '/promotion.json')
 }
 if (mode !== 'local') data.source = 'CoinGecko via Vers'

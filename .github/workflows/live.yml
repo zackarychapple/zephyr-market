@@ -45,6 +45,12 @@ jobs:
           path: ${{ runner.temp }}/promotion.json
           key: pit-production-v1-latest
           restore-keys: pit-production-v1-
+      - name: Load recent Vers cost estimates
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/vers-costs.json
+          key: pit-vers-cost-v1-latest
+          restore-keys: pit-vers-cost-v1-
       - name: Start a Vers VM
         id: vers
         env:
@@ -76,9 +82,17 @@ jobs:
             env -u VERS_API_KEY -u ZE_CI_TOKEN npm run build -- "$MODE" "$quotes" "$baselines"
             env -u VERS_API_KEY node scripts/deploy.mjs "$quotes"
           done
-      - name: Delete the Vers VM
+      - name: Delete the Vers VM and estimate the run cost
+        id: cleanup
         if: always() && steps.vers.outputs.computer != ''
         env:
           VERS_API_KEY: ${{ secrets.VERS_API_KEY }}
           VERS_COMPUTER: ${{ steps.vers.outputs.computer }}
+          VERS_CREATED_MS: ${{ steps.vers.outputs.created }}
         run: node scripts/vers.mjs delete
+      - name: Save costs for the next release
+        if: always() && steps.cleanup.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/vers-costs.json
+          key: pit-vers-cost-v1-${{ github.run_id }}-${{ github.run_attempt }}
