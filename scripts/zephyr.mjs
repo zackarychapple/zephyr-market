@@ -86,6 +86,8 @@ export async function promote(api, read = json, timing = {}) {
     const updated = (await targets(api)).production
     if (updated.snapshotId === live.snapshotId && updated.url === live.url) {
       timing.verifyMs = Math.round(performance.now() - checking)
+      timing.build = candidate.build
+      timing.verifiedAt = new Date().toISOString()
       return 'Promoted ' + live.url
     }
   }

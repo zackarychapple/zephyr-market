@@ -79,8 +79,14 @@ function fixture() {
 
 test('promote the exact version once, without a rebuild', async () => {
   const { api, read, writes } = fixture()
-  await promote(api, read)
-  await promote(api, read)
+  const timing = {}
+  await promote(api, read, timing)
+  assert.equal(timing.build, '2')
+  assert.ok(Number.isFinite(Date.parse(timing.verifiedAt)))
+  assert.ok(timing.promoteMs >= 0 && timing.verifyMs >= 0)
+  const unchanged = {}
+  await promote(api, read, unchanged)
+  assert.deepEqual(unchanged, {})
   assert.deepEqual(writes, [{ id: 'version-id', snapshot_id: 'new',
     deployTarget: 'environment', deployTargetId: 'production-id' }])
 })

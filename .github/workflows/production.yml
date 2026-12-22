@@ -26,6 +26,13 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - name: Promote the current Live Updates version
+        id: release
         env:
           ZE_CI_TOKEN: ${{ secrets.ZE_CI_TOKEN }}
         run: npm run promote
+      - name: Save the verified promotion times for the next live run
+        if: steps.release.outputs.promoted == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/promotion.json
+          key: pit-production-v1-${{ github.run_id }}-${{ github.run_attempt }}
