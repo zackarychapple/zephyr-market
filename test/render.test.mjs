@@ -17,6 +17,10 @@ test('Pit Lane embeds one snapshot without a runtime market request', async () =
   assert.match(timings, /<h3>Zephyr timing breakdown<\/h3>/)
   assert.doesNotMatch(timings, /<details|<summary/)
   assert.match(timings, /id="verifyMs"/)
+  const costs = html.split('id="vers-costs"')[1].split('</section>')[0]
+  assert.match(costs, /Vers cost per run/)
+  assert.match(costs, /<tbody id="cost-rows"><\/tbody>/)
+  assert.match(costs, /https:\/\/vers.sh\/pricing/)
 })
 
 test('the previous version link comes from Zephyr, not the snapshot body', async () => {

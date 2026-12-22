@@ -46,6 +46,18 @@ Vers can charge for compute and storage. The first run imports a reusable Python
 
 Remove `MARKET_MODE` to block new releases. Cancel active runs and verify VM deletion. To roll back, select a retained production version in Zephyr. Verify the build and prices. Run a new live build against that baseline before you resume promotions.
 
+## Estimate Vers costs
+
+Each live run shares one VM across its captures. After Vers confirms deletion, the [cost script](../scripts/cost.mjs) calculates the estimate for the GitHub Actions summary. The next live build reads up to five records from the Actions cache. A cache miss leaves the records in their original run summaries.
+
+The estimate uses the time from the create request through deletion, including startup, retries and idle time. The runner uses its own clock if Vers omits an operation timestamp. The script uses [Vers list prices](https://vers.sh/pricing).
+
+- Multiply VM hours by $0.04 for one vCPU and $0.01 per GiB for 0.25 GiB of RAM.
+- Prorate 2 GiB of disk at $0.10 per GiB per month over 730 hours.
+- Add $0.09 per GB sent and received. The VM reads network counters before deletion and excludes loopback traffic. If the counters are unavailable, the page marks the estimate and excludes traffic.
+
+The average divides the total by the number of verified live laps. A run with no verified laps has no average. Meter rounding, credits and discounts can change the invoice. The estimate covers only the Vers VM.
+
 ## Read the lap times
 
 Each Live Updates run writes one row per verified lap to its GitHub Actions summary. All times use milliseconds.

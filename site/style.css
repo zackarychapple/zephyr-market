@@ -61,10 +61,17 @@ td.bar:before {content:"";position:absolute;left:50%;top:0;bottom:0;border-left:
 #channels a[aria-current],button {background:#cc2c1c;color:white}
 #channels a[aria-current] {clip-path:polygon(0 0,100% 0,calc(100% - 23px) 100%,0 100%);padding-right:46px}
 #channels a:focus-visible {outline-offset:-4px}
-#timings {border-top:1px solid var(--line);padding:30px 0 40px}
-#timings .row {flex-wrap:wrap}
-#timings h2 {font-size:clamp(28px,3.6vw,42px)}
-#timing-run {color:var(--green);font-size:15px;font-weight:700}
+#timings,#vers-costs {border-top:1px solid var(--line);padding:30px 0 40px}
+#timings .row,#vers-costs .row {flex-wrap:wrap}
+#timings h2,#vers-costs h2 {font-size:clamp(28px,3.6vw,42px)}
+#timing-run,#vers-costs .row a {color:var(--green);font-size:15px;font-weight:700}
+#vers-costs p {margin-top:16px;font-size:16px;color:var(--muted)}
+#vers-costs table {margin-top:22px}
+#vers-costs td {font:700 clamp(14px,1.5vw,18px)/1.45 ui-monospace,Menlo,monospace;width:auto}
+#vers-costs td:first-child {font-family:inherit;color:white}
+#vers-costs th:not(:first-child),#vers-costs td:not(:first-child) {text-align:right}
+#vers-costs td:last-child {color:var(--green)}
+#vers-costs #cost-basis {font-size:14px}
 .splits {display:grid;grid-template-columns:repeat(4,1fr);margin:28px 0;row-gap:24px}
 .splits div {border-left:4px solid var(--red);padding:0 12px 0 16px;font-weight:800;font-size:15px;text-transform:uppercase}
 .splits strong {display:block;font:800 clamp(19px,2.5vw,30px)/1.4 ui-monospace,Menlo,monospace;text-transform:none}
@@ -154,6 +161,12 @@ footer {border-top:1px solid var(--line);padding:24px 0 36px;flex-wrap:wrap}
   #prices td:not(:nth-child(2)) {font-size:clamp(12px,3.3vw,17px)}
   .replay-table td:nth-child(2),.replay-table td:not(:nth-child(2)) {font-size:clamp(13px,3.6vw,17px)}
   .caption {font-size:14px;margin:14px 0 22px;gap:4px!important}
+  #vers-costs thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #vers-costs table,#vers-costs tbody {display:block}
+  #vers-costs tr {display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;padding:14px 0;border-bottom:1px solid var(--line)}
+  #vers-costs tr td,#vers-costs tr td:not(:first-child) {border:0;padding:0;text-align:left;font-size:16px}
+  #vers-costs td:first-child {grid-column:1/-1}
+  #vers-costs td:before {display:block;content:attr(data-label);text-transform:uppercase;font:700 12px/1.6 Arial,sans-serif;color:var(--muted)}
   .trend {width:18%}
   .history-line {width:100%;font-size:clamp(10px,2.7vw,13px)}
   #prices small {font-size:11px}

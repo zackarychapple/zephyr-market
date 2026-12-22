@@ -63,6 +63,21 @@
         <p>GitHub verified the version in <strong id="verifyMs"></strong> after the command finished.</p>
       </div>
     </section>
+    <section class="wrap" id="vers-costs" aria-labelledby="cost-title" hidden>
+      <div class="row">
+        <h2 id="cost-title">Vers cost per run</h2>
+        <a href="https://vers.sh/pricing">Vers pricing ↗</a>
+      </div>
+      <p id="cost-note">Each run shares one VM across all laps. The next build shows its cost, including the wait between laps.</p>
+      <table aria-describedby="cost-note">
+        <thead><tr>
+          <th scope="col">Run end</th><th scope="col">VM time</th><th scope="col">Laps</th>
+          <th scope="col">Avg. per lap</th><th scope="col">Est. total</th>
+        </tr></thead>
+        <tbody id="cost-rows"></tbody>
+      </table>
+      <p id="cost-basis"></p>
+    </section>
     <section id="how" aria-labelledby="how-title">
       <div class="wrap">
         <h2 id="how-title">Price replay</h2>

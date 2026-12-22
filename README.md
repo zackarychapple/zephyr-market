@@ -39,6 +39,12 @@ The [timing breakdown](https://zackary-chapple-31422-zephyr-market-zephyr-market
 
 The page shows the previous live build’s timings because Zephyr receives the page before its own deployment completes. Each GitHub Actions summary records the current run. [See what each timer measures](docs/operations.md#read-the-lap-times).
 
+### What does a run cost?
+
+The [two-lap run](https://github.com/zackarychapple/zephyr-market/actions/runs/50936334714) used one Vers VM for **66.60 seconds**. At [Vers list prices](https://vers.sh/pricing), that came to an estimated **$0.000794** for the VM, or **$0.000397 per lap**.
+
+The [cost table](https://live-updates-zephyr-market-zephyr-market-zackarychapple-ze.zephyrcloud.app/#vers-costs) shows up to five recent runs. GitHub Actions calculates each estimate after VM deletion. The next live build publishes it. [How the estimate works](docs/operations.md#estimate-vers-costs).
+
 ## How the two workflows run
 
 | Circuit | Target | What happens |

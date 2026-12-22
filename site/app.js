@@ -145,6 +145,31 @@ if (lap && lap.build === snapshot.comparisons.live?.build) {
   byId('timings').hidden = false
   byId('timing-link').hidden = false
 }
+if (snapshot.versRuns?.length) {
+  const table = byId('cost-rows')
+  const dollars = amount => amount === null ? '—' : '$' + amount.toFixed(6)
+  for (const run of snapshot.versRuns) {
+    const row = table.insertRow()
+    const link = document.createElement('a')
+    link.href = runURL(run.runId) + '/attempts/' + run.attempt
+    link.textContent = new Date(run.finishedAt).toUTCString().slice(5, 25) + ' UTC ↗'
+    row.insertCell().append(link)
+    const values = [
+      (run.runtimeMs / 1000).toFixed(2) + ' s', run.laps, dollars(run.usd.perLap), dollars(run.usd.total),
+    ]
+    values.forEach((value, index) => {
+      const cell = row.insertCell()
+      cell.dataset.label = table.closest('table').tHead.rows[0].cells[index + 1].textContent
+      cell.textContent = value
+    })
+    if (run.networkBytes === null) row.lastElementChild.append(' *')
+  }
+  const missing = snapshot.versRuns.some(run => run.networkBytes === null)
+  byId('cost-basis').textContent = 'Estimates use Vers list prices for 1 vCPU, 256 MiB of RAM, 2 GiB of disk and measured traffic. Credits, discounts and rounding can change the bill.' +
+    (missing ? ' * Traffic data was unavailable for this run. Its estimate excludes traffic.' : '')
+  byId('vers-costs').hidden = false
+}
+
 // Replay completed releases. A build cannot record its own final deployment time.
 const measured = (snapshot.history ?? []).filter(frame => {
   const t = frame.timing
