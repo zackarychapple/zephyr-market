@@ -30,6 +30,13 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Carry the last verified lap into this run
+        if: vars.MARKET_MODE == 'live'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/last-lap.json
+          key: pit-lane-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pit-lane-v1-
       - name: Start a Vers VM
         id: vers
         env:
@@ -39,6 +46,7 @@ jobs:
         env:
           VERS_API_KEY: ${{ secrets.VERS_API_KEY }}
           VERS_COMPUTER: ${{ steps.vers.outputs.computer }}
+          VERS_STARTUP_MS: ${{ steps.vers.outputs.startup }}
           ZE_CI_TOKEN: ${{ secrets.ZE_CI_TOKEN }}
           ZE_WAIT_FOR_DEPLOYMENTS: 'true'
           ZE_FAIL_BUILD: 'true'
@@ -53,13 +61,7 @@ jobs:
             quotes="$RUNNER_TEMP/quotes-$lap.json"
             env -u ZE_CI_TOKEN node scripts/vers.mjs capture "$quotes"
             env -u VERS_API_KEY npm run build -- "$MODE" "$quotes"
-            receipt="$RUNNER_TEMP/zephyr.json"
-            env -u VERS_API_KEY ./node_modules/.bin/ze-cli deploy dist --format json > "$receipt"
-            if [ "$MODE" = live ]; then
-              env -u VERS_API_KEY node scripts/verify-live.mjs "$receipt"
-            else
-              jq -er .versionUrl "$receipt"
-            fi
+            env -u VERS_API_KEY node scripts/deploy.mjs "$quotes"
           done
       - name: Delete the Vers VM
         if: always() && steps.vers.outputs.computer != ''

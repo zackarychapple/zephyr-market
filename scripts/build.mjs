@@ -1,3 +1,4 @@
+import { previousTiming } from './timing.mjs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { json, priceURL, snapshot } from './market.mjs'
 import { client, origin, readVersion, targets } from './zephyr.mjs'
@@ -13,11 +14,12 @@ if (mode === 'live') {
   previous.live = await readVersion(live)
   previous.production = await readVersion(production)
 }
-const quotes = mode === 'local' ? await json(priceURL) : JSON.parse(await readFile(process.argv[3], 'utf8'))
+const quotes = mode === 'local' ? await json(priceURL) : JSON.parse(await readFile(process.argv[3], 'utf8')).quotes
 const build = process.env.GITHUB_RUN_ID
   ? [process.env.GITHUB_RUN_ID, process.env.GITHUB_RUN_ATTEMPT, process.env.LAP].join('-')
   : 'local'
 const data = { ...snapshot(build, quotes, previous), origins }
+if (mode === 'live') data.lastLap = await previousTiming(process.env.RUNNER_TEMP + '/last-lap.json', previous.live.build)
 if (mode !== 'local') data.source = 'CoinGecko via Vers'
 for (const [name, prior] of Object.entries(previous)) {
   if (prior) data.comparisons[name].url = prior.url

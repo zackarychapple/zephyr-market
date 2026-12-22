@@ -40,7 +40,8 @@ async function start() {
     imageId = image.id
   }
   if (!imageId) throw Error('Vers did not return an image ID.')
-  const vm = await complete(await request('computers', 'POST', {
+  const started = performance.now()
+  const vm = await complete(await request('computers?wait_ms=15000', 'POST', {
     // The VM expires even if GitHub cancels the job before the cleanup step.
     keep_alive: false, remove_on_workload_exit: true,
     vm_config: {
@@ -49,28 +50,37 @@ async function start() {
       labels: { name: 'zephyr-market', run: process.env.GITHUB_RUN_ID },
     },
   }))
+  const vmReadyMs = Math.round(performance.now() - started)
   if (!vm?.id) throw Error('Vers did not return a computer ID.')
   await appendFile(process.env.GITHUB_OUTPUT, 'computer=' + vm.id + '\n')
-  console.log('Vers VM ready for CoinGecko requests.')
+  await appendFile(process.env.GITHUB_OUTPUT, 'startup=' + vmReadyMs + '\n')
+  console.log('Vers VM ready in ' + vmReadyMs + ' ms.')
 }
 
 async function capture(path, file) {
   // Only the public URL and this program cross the VM boundary.
   const program = [
-    'import sys, urllib.request',
+    'import json, sys, time, urllib.request',
     'req = urllib.request.Request(sys.argv[1], headers={"User-Agent": "Zephyr-Market/1.0"})',
-    'with urllib.request.urlopen(req, timeout=15) as r: print(r.read(16384).decode())',
+    'started = time.perf_counter_ns()',
+    'with urllib.request.urlopen(req, timeout=15) as r: data = r.read(16384)',
+    'elapsed = round((time.perf_counter_ns() - started) / 1e6)',
+    'print(json.dumps({"quotes": json.loads(data), "requestMs": elapsed}))',
   ].join('\n')
+  const started = performance.now()
   const result = await request(path + '/exec', 'POST', {
     command: ['python3', '-c', program, priceURL.href], timeout_secs: 25,
   })
+  const execMs = Math.round(performance.now() - started)
   if (result.exit_code !== 0) {
     const reason = result.stderr?.match(/HTTP Error \d+/)?.[0] ?? 'request failed'
     throw Error('Vers could not fetch CoinGecko prices: ' + reason)
   }
-  const quotes = JSON.parse(result.stdout)
+  const { quotes, requestMs } = JSON.parse(result.stdout)
+  if (!Number.isSafeInteger(requestMs) || requestMs < 0) throw Error('Invalid request time.')
   validate(quotes, Date.now())
-  await writeFile(file, JSON.stringify(quotes))
+  await writeFile(file, JSON.stringify({ quotes, requestMs, execMs }))
+  console.log('Vers exec ' + execMs + ' ms including CoinGecko ' + requestMs + ' ms.')
   console.log('Received six validated USD quotes from Vers.')
 }
 

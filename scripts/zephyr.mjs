@@ -61,7 +61,7 @@ export async function readVersion(environment, read = json) {
   return { ...data, versionId: environment.snapshotId, url: environment.url }
 }
 
-export async function promote(api, read = json) {
+export async function promote(api, read = json, timing = {}) {
   const { live, production } = await targets(api)
   if (live.snapshotId === production.snapshotId) return 'Production already serves this version.'
   const candidate = await readVersion(live, read)
@@ -73,15 +73,21 @@ export async function promote(api, read = json) {
   if (version.entity_type !== 'version' || origin(version.default_url) !== live.url) {
     throw Error('The latest available version does not match Live Updates.')
   }
+  const started = performance.now()
   const result = await api(base + 'version-deploy', {
     id: version.entity_id, snapshot_id: live.snapshotId, deployTarget: 'environment', deployTargetId: production.id,
   })
+  timing.promoteMs = Math.round(performance.now() - started)
+  const checking = performance.now()
   if (result.value !== true) throw Error('Zephyr did not confirm deployment.')
   // Zephyr can acknowledge the write before both read endpoints reflect the change.
   for (let attempt = 1; attempt <= 10; attempt++) {
     if (attempt > 1) await delay(2000)
     const updated = (await targets(api)).production
-    if (updated.snapshotId === live.snapshotId && updated.url === live.url) return 'Promoted ' + live.url
+    if (updated.snapshotId === live.snapshotId && updated.url === live.url) {
+      timing.verifyMs = Math.round(performance.now() - checking)
+      return 'Promoted ' + live.url
+    }
   }
   throw Error('Production does not yet point to ' + live.url)
 }
